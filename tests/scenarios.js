@@ -1,81 +1,89 @@
-function clearChoice() {}
-function updateHUD() {}
-function sound() {}
-function notice() {}
-function resetBoard() {
-  map = layout(game.zone);
+"use strict";
+let saved;
+const localStorage = {
+  setItem(key, value) {
+    saved = value;
+  },
+  getItem() {
+    return saved;
+  },
+};
+function notify() {}
+function cue() {}
+const p = (x, y) => ({ x, y });
+const step = (seconds) => {
+  for (let i = 0; i < Math.round(seconds * 25); i++) tick(0.04);
+};
+function reset() {
+  g = newGame();
+  reconnect();
 }
-function report(r) {
-  result = r;
+const areaStart = areaSize;
+assert.equal(network.length, 1);
+assert(allowed(1, p(386, 20)));
+const post = build(0, p(374.7, 51.25));
+assert.equal(g.expansion, 0);
+assert(areaSize > areaStart);
+assert(!allowed(1, p(555, 50)));
+const guard = build(1, p(555, 50));
+assert.equal(guard.x, 555);
+assert.equal(used, 2);
+assert(allowed(1, guard));
+assert(allowed(0, p(-400, 0)));
+assert(allowed(1, p(LIMIT + 1, 0)));
+g.units.splice(g.units.indexOf(post), 1);
+reconnect();
+assert(!guard.active);
+assert.equal(areaSize, areaStart);
+reset();
+const squad = g.units[1];
+order(squad, p(-437, -156));
+step(3);
+assert.equal(g.time, 0);
+start();
+step(8);
+assert(g.sites.some((s) => s.taken));
+assert(areaSize > areaStart);
+assert.equal(g.science, 1);
+assert(!allowed(1, p(-547, -113)));
+save();
+assert.deepEqual(load(), JSON.parse(saved));
+reset();
+const nest = g.sites.find((s) => s.x === 518);
+order(g.units[1], nest);
+start();
+step(14);
+assert(nest.hp <= 0);
+assert.equal(g.expansion, 2);
+reset();
+for (let i = 0; i < 7; i++) {
+  const a = (i / 7) * 2 * Math.PI;
+  build(i === 5 ? 3 : 1, p(Math.cos(a) * 188, Math.sin(a) * 188));
 }
-let result = 0;
-function build(list) {
-  for (const [x, y, t, mod = 0] of list) {
-    if (map.pads.find((p) => p.x === x && p.y === y && p.lane === street(t)))
-      area().units.push({ x, y, type: t, hp: 100, mod });
-    else assert.fail("Invalid pad");
-  }
-}
-for (let i = 0; i < 8; i++) {
-  const cityMap = layout(i);
-  for (const route of cityMap.routes) {
-    assert.deepEqual(route.at(-1), [6, -2]);
-    for (let n = 0, p; (p = point(route, n)); n++) {
-      assert(!cityMap.pads.some((v) => !v.lane && dist(v, p) === 0));
-    }
-  }
-}
-assert(!reachable(5));
-game.zone = 2;
-assert(!reachable(5), "Visiting an unsecured neighbor must not unlock routes");
-game.zone = 0;
-assert(newCampaign(1).plans === 1);
-begin();
-for (let i = 0; i < 3000 && phase === "fight"; i++) simulate(0.04);
-assert(result.lost && game.areas[0].status === -1);
-for (let i = 0; i < 7; i++) retreat();
-assert.equal(game.done, "lost");
-game = newCampaign();
-resetBoard();
-for (let i = 1; i <= 10; i++) {
-  for (const u of area().units) {
-    const cost = Math.ceil(((1 - u.hp / 100) * equipment[u.type][1]) / 2);
-    if (cost <= game.scrap) {
-      game.scrap -= cost;
-      u.hp = 100;
-    }
-  }
-  for (const [x, y, t, mod] of [
-    [-1, -1, 3, 1],
-    [2, 1, 4, 1],
-    [2, -1, 0, 2],
-    [4, 0, 0, 2],
-    [1, -3, 0, 1],
-  ]) {
-    let u = area().units.find((u) => u.x === x && u.y === y);
-    if (!u && game.scrap >= equipment[t][1]) {
-      build([[x, y, t]]);
-      game.scrap -= equipment[t][1];
-      u = area().units.at(-1);
-    }
-    if (u && !u.mod && game.scrap >= 65) {
-      u.mod = mod;
-      game.scrap -= 65;
-    }
-  }
-  if (game.req >= 3) {
-    game.perks.push([0, 3, 1, 4][game.perks.length]);
-    game.req -= 3;
-  }
-  assert(game.scrap >= 0 && used() <= energy());
-  begin();
-  let t = 0;
-  while (phase === "fight" && t++ < 6000) {
-    simulate(0.04);
-    if (bridge && t === 400) collapse();
-  }
-  assert.equal(result.wave, i, "Wave " + i + " failed");
-  if (i === 2) assert(game.areas[2].status === -1);
-  assert(game.ammo >= 0);
-}
-assert.equal(game.done, true);
+start();
+step(49);
+assert(g.kills > 0);
+const before = g.zombies[0];
+assert(before);
+step(1.1);
+assert.equal(g.round, 2);
+assert.equal(g.phase, "live");
+assert.equal(g.expansion, 2);
+assert(g.zombies.length > 0);
+assert(g.spawn < 1.6);
+// Jump forward to verify escalation beyond the old ten-wave ending.
+g.round = 15;
+g.time = 749.96;
+g.spawn = 0;
+step(0.12);
+assert.equal(g.round, 16);
+assert.equal(g.phase, "live");
+assert(g.spawn < 0.3);
+hq().hp = 0;
+step(0.04);
+assert.equal(g.phase, "over");
+reset();
+start();
+step(270);
+assert.equal(g.phase, "over");
+console.log("Territory, placement, outposts, squads, capture, endless escalation, saving and defeat passed");

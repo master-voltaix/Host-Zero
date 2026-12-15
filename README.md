@@ -1,41 +1,47 @@
 # HOST ZERO
 
-Ein isometrisches Tower-Defense-Spiel für einen Spieler. Halte zehn Wellen lang die Stadt und entscheide, welche der acht Bezirke du retten kannst.
+Eine Stadt mit 25 Sektoren, ein Hauptquartier und ein endloser Ansturm. Auf der 12 × 12 km großen Karte kannst du mit Trupps Depots einnehmen, Nester räumen und dein Gebiet ausbauen.
 
-![Die Innenstadt vor der ersten Welle](screenshot.png)
+![Host Zero im Browser](screenshot.png)
 
-## Spielen
+## Lokal spielen
 
-Das Projekt herunterladen, entpacken und `index.html` im Browser öffnen. Sämtliche Grafiken, Schriften und Töne sind lokal enthalten oder werden im Browser erzeugt. Eine Installation ist nicht erforderlich.
+Entpacke das ZIP-Archiv und öffne unter Windows **Start.cmd**. Mit Python 3 öffnet sich die lokale Adresse [http://127.0.0.1:8765/](http://127.0.0.1:8765/) im Browser. Der Server lauscht ausschließlich auf diesem Computer. Lass das Fenster während des Spielens geöffnet. Strg+C beendet den Server. Unter macOS oder Linux startet `python3 start.py` denselben Server.
 
-Alternativ im Projektordner `python3 -m http.server 3000` starten und [localhost:3000](http://localhost:3000) öffnen. Für zuverlässiges Speichern empfiehlt sich der Start über HTTP. Der Spielstand liegt im lokalen Browserspeicher. Ein Neuladen während eines Angriffs setzt dich vor diese Welle zurück. Andere Geräte, Browser und Webadressen haben eigene Spielstände.
+Ohne Python kannst du **index.html** direkt im entpackten Ordner öffnen. Die separat erhältliche Einzeldatei **Host-Zero.html** enthält auch alle Grafiken und Schriften. Diese Version läuft ohne Server. Es gibt keine externen Bibliotheken oder Medienabrufe.
 
-## Erster Einsatz
+Die Steuerung ist auf den PC mit Maus und Tastatur ausgelegt. Der erste Klick oder Tastendruck aktiviert den Ton. Das Lautsprechersymbol öffnet getrennte Regler für Musik, Effekte und Atmosphäre.
 
-1. Klicke oben rechts auf die Welle, um Gegner und Ereignis zu prüfen.
-2. Wähle unten eine Anlage und klicke auf ein Plusfeld. Ein MG-Nest an der zentralen Kreuzung deckt beide Zugänge ab. Minen und Barrikaden benötigen Straßenfelder.
-3. Starte die Welle. Während des Angriffs kannst du bauen, beschädigte Anlagen reparieren und unten rechts Munition kaufen. Ein Klick auf das HQ öffnet die Reparatur.
-4. Über die Stadtkarte erreichst du benachbarte Bezirke. Gesicherte Bezirke liefern jede Runde Schrott. Aufgegebene Bezirke gehen samt Anlagen und Versorgung verloren. In geraden Wellen kann ein zweiter Bezirk bedroht sein. Wenn du anderswo kämpfst, fällt er.
-5. Die ersten beiden Baupläne schalten Mörser und Drohne frei. Gib Anforderungspunkte in der Forschung für Kampagnenvorteile aus oder archiviere die Baupläne für zukünftige Durchläufe.
+## Dein erster Einsatz
+
+1. **Gebiet erweitern.** Der türkise Kreis markiert Bauland. Wähle den Außenposten und platziere ihn am Rand oder bis zu 220 m jenseits der Grenze. Die Kreise dürfen überlappen. Das Gebiet wird nur einmal gezählt.
+2. **Trupp befehligen.** Wähle die Einheit beim HQ und klicke auf ein goldenes Depot. Der Marsch beginnt mit dem Ansturm. Bleibt ein Trupp drei Sekunden im Umkreis von 115 m, erhältst du 105 Schrott, Forschung, laufendes Einkommen und 165 m Bauland rund um das Depot. Auch der Anschluss ans Gebiet des HQ oder eines Außenpostens sichert das Depot.
+3. **Ausbauen.** Generatoren liefern Strom. Verwerter neben gesicherten Depots bringen doppelten Ertrag. Werkstätten reparieren und liefern Munition. Klicke eine Anlage an, um sie aufzuwerten, zu reparieren oder zu verwerten. Bei Verlust einer Verbindung können Anlagen ausfallen.
+4. **Ansturm starten.** Alle 50 Sekunden wird der Gegnerstrom stärker. Du erhältst eine Expansion, 65 Schrott, 75 Munition und einen Forschungspunkt. Jede fünfte Runde erscheint ein Titan. Rote Nester lassen sich durch Trupps räumen und bringen zusätzliche Expansionen.
+5. **Durchhalten.** Bauen, Forschen und Bewegen bleiben während des Ansturms möglich. Die Simulation pausiert, wenn du ein Menü öffnest oder den Tab verlässt. Das Spiel endet beim Verlust des HQ.
 
 | Eingabe | Aktion |
 |---|---|
-| 1 bis 7 | Anlage wählen |
-| Klick oder Antippen | Bauen, Anlage verwalten, HQ reparieren |
-| Ziehen | Karte verschieben |
-| Mausrad oder + und − | Zoom ändern |
+| WASD oder Ziehen | Karte verschieben |
+| Mausrad | Am Mauszeiger zoomen |
+| M | Gesamtkarte umschalten |
+| Klick auf die Gesamtkarte oder Minikarte | Ort ansteuern |
+| Pos1 | Zum HQ springen |
+| 1 bis 0 und T | Bauoption wählen |
+| Umschalt + Klick | Mehrfach platzieren |
+| R | Vorschau spiegeln |
+| Klick auf Trupp, dann auf Gelände | Marschbefehl geben |
+| Esc | Auswahl abbrechen |
 | Leertaste | Pause oder Fortsetzen |
-| Esc oder Rechtsklick | Auswahl aufheben |
-| H | Spielanleitung |
+| H | Hilfe |
 
-## Entwicklung
+## Spielstand und Technik
 
-Das Spiel läuft ohne Build-Schritt. `campaign.js` enthält Bezirke, Wegpunkte, Werte und Spielstände. `battle.js` simuliert Gegner, Anlagen, Ereignisse und Belohnungen. `art.js` und `field.js` zeichnen die isometrische Stadt und verarbeiten Eingaben. `ui.js` steuert Menüs und synthetische Sounds.
+Der aktuelle Einsatz wird bei Bauaktionen und alle fünf Simulationssekunden im lokalen Browserspeicher gesichert. Andere Browser, Adressen und lokale Dateien können eigene Speicherbereiche haben. Die alte Bezirkskampagne bleibt unter ihrem bisherigen Schlüssel gespeichert und ist mit der neuen Welt nicht kompatibel.
 
-Der Befehl `node tests/campaign.cjs` im Projektordner prüft die Routen, Rückzüge, Niederlage und einen kompletten Durchlauf mit zehn Wellen. Der Test benötigt keine npm-Pakete.
+Die Stadt wird aus vorgerenderten Blender-Modellen und prozeduralen Texturen aufgebaut. Ruinen, Fahrzeuge und Vegetation dienen der Orientierung. Einheiten bewegen sich frei über diese Kulisse. Spielerbauten beeinflussen die Kämpfe. Die angezeigte Fläche ist eine Näherung in einem Raster von 20 m. Der Soundtrack und 27 Effekte entstehen mit Web Audio.
 
-## Stand
-
-Spielbare erste Fassung. Die Stadtkarte verbindet einzelne Gefechtsfelder. Die Bevölkerung zählt pro gesichertem Bezirk. Evakuierungen einzelner Personen und frei begehbare Gebäude sind nicht simuliert. Die vier besonderen Ereignisse folgen einem Fünf-Wellen-Zyklus. Balance und Grafik können weiter verfeinert werden.
-
-Die Schriften Barlow und Barlow Condensed stammen vom Barlow Project und stehen unter der [SIL Open Font License](fonts/OFL.txt).
+- `node tests/campaign.cjs` prüft unter anderem Baugrenzen, Stromversorgung, Eroberung, Speichern und Eskalation über Runde zehn hinaus.
+- `python3 tools/portable.py` erstellt die Einzeldatei Host-Zero.html.
+- `blender -b -t 4 -P tools/models.py` und `blender -b -t 4 -P tools/scenery.py` rendern die enthaltenen Sprites neu. Erstellt mit Blender 4.3.
+- Die Schriften Barlow und Barlow Condensed stehen unter der [SIL Open Font License](fonts/OFL.txt).

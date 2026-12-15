@@ -1,293 +1,255 @@
 "use strict";
-const districts = [
-  // Name, salvage, population, neighbors, terrain effect
-  ["Innenstadt", 25, 340, [1, 2, 3], "Dachstellungen erhöhen die Reichweite um 15 %."],
-  ["Industriehafen", 55, 85, [0, 4], "Brennstoffdepots verstärken Brandschaden um 60 %."],
-  ["Westvorstadt", 20, 650, [0, 5], "Breite Straßen beschleunigen Infizierte um 15 %."],
+const LIMIT = 6000,
+  ROUND = 50,
+  HQ = -1,
+  TEAM = 10;
+const plans = [
+  // Name, price, power, range, HP, footprint, role
   [
-    "Klinikviertel",
-    35,
+    "Außenposten",
+    80,
+    0,
+    320,
     430,
-    [0, 4, 5, 6],
-    "Medizinische Versorgung heilt den Stützpunkt nach der Welle vollständig. Zusätzliche Speier.",
+    33,
+    "Erweitert dein Gebiet. Reichweite bis 220 m jenseits der Grenze. Kostet eine Expansion.",
   ],
-  ["Kontrollpunkt", 40, 120, [1, 3, 7], "Doppelte Munitionslieferung, zusätzliche Brecher."],
+  ["Geschütz", 110, 2, 245, 245, 33, "Automatischer Schutz. Verbraucht Munition."],
+  ["Barrikade", 25, 0, 0, 520, 26, "Fängt Angreifer ab. Mit R drehen, mit Umschalt mehrfach bauen."],
+  ["Generator", 90, -6, 0, 200, 38, "Versorgt sechs weitere Energieeinheiten."],
+  ["Verwerter", 115, 2, 190, 195, 39, "Erzeugt Schrott. Doppelter Ertrag an gesicherten Depots."],
+  ["Tesla", 160, 4, 185, 210, 29, "Kettenblitze lähmen bis zu vier Angreifer."],
+  ["Flammenturm", 125, 3, 155, 210, 31, "Entzündet Gruppen in der Nähe."],
+  ["Mörser", 185, 3, 365, 185, 32, "Flächenschaden auf Distanz. Kostet vier Munition."],
+  ["Mine", 30, 0, 94, 1, 16, "Löst bei Kontakt eine einmalige Explosion aus."],
+  ["Werkstatt", 135, 2, 220, 235, 38, "Repariert und heilt im Umkreis. Erzeugt Munition."],
   [
-    "Metro",
-    30,
-    210,
-    [2, 3, 7],
-    "Tunnelzugänge hinter der Front. Nach Sicherung sind alle Bezirke erreichbar.",
-  ],
-  ["Kraftwerk", 45, 70, [3, 7], "Sechs zusätzliche Energieeinheiten vor Ort."],
-  ["Zitadelle", 35, 290, [4, 5, 6], "Der gepanzerte Zugang reduziert Durchbruchschaden um 35 %."],
-];
-const equipment = [
-  // name, cost, power, range, cooldown, damage, description, branch upgrades
-  [
-    "MG-Nest",
-    100,
-    2,
-    2.7,
-    0.34,
-    12,
-    "Schnelles Einzelfeuer. Verbraucht Munition.",
-    ["Sperrfeuer", "Bremst getroffene Gegner"],
-    ["Panzerbruch", "Dreifach gegen schwere Ziele"],
-  ],
-  [
-    "Barrikade",
-    45,
+    "Trupp",
+    120,
     0,
-    0,
-    0,
-    0,
-    "Blockiert eine Straße bis zur Zerstörung.",
-    ["Stahlwand", "Dreifache Haltbarkeit"],
-    ["Stacheln", "Schädigt Angreifer"],
-  ],
-  ["Mine", 35, 0, 1.3, 0, 115, "Einmalige Explosion mit Flächenschaden."],
-  [
-    "Flammenturm",
-    125,
-    3,
-    2.2,
-    0.65,
-    9,
-    "Setzt Gruppen in Brand.",
-    ["Glut", "Doppelte Branddauer"],
-    ["Feuerwalze", "Größerer Flächenradius"],
-  ],
-  [
-    "Tesla",
-    150,
-    4,
-    2.35,
-    1.3,
-    20,
-    "Kettenblitze lähmen bis zu drei Ziele.",
-    ["Netz", "Trifft fünf Ziele"],
-    ["Impuls", "Längere Lähmung"],
-  ],
-  [
-    "Mörser",
-    175,
-    3,
-    4.2,
-    2.6,
-    58,
-    "Flächenschaden auf Distanz. Kostet 4 Munition.",
-    ["Splitter", "Größere Trefferfläche"],
-    ["Einschlag", "Doppelter Direktschaden"],
-  ],
-  [
-    "Drohne",
-    90,
-    2,
-    2.8,
-    1,
-    13,
-    "Repariert beschädigte Anlagen in Reichweite.",
-    ["Verbund", "Repariert alle Anlagen im Radius"],
-    ["Relais", "Verstärkt Schaden in Reichweite"],
+    205,
+    250,
+    24,
+    "Bewegliche Einheit. Klicke ins Gelände, um Depots zu sichern und Nester zu räumen.",
   ],
 ];
-const enemies = [
-  // name, hp, speed, gate damage, color, behavior
-  ["Wandler", 48, 0.42, 8, "#a4bc84", "Langsam, meist in Gruppen."],
-  ["Läufer", 36, 0.88, 7, "#ff935e", "Sehr schnell und leicht verwundbar."],
-  ["Brecher", 245, 0.32, 23, "#b5bbc9", "Gepanzert gegen normales MG-Feuer."],
-  ["Speier", 76, 0.43, 11, "#b5ec47", "Beschädigt Anlagen aus der Ferne."],
-  ["Schreier", 84, 0.49, 12, "#cb95e6", "Ruft nach acht Sekunden drei Wandler."],
-  ["Sprenger", 70, 0.62, 14, "#ee6451", "Explodiert an Barrikaden."],
-  ["Gräber", 98, 0.55, 13, "#af9681", "Umgeht Sperren und Minen unter der Erde."],
-  ["Titan", 900, 0.28, 50, "#fb5541", "Gepanzert. Erschüttert alle Anlagen in der Nähe."],
+const command = [
+  "Hauptquartier",
+  0,
+  -10,
+  325,
+  1600,
+  85,
+  "Deine Operationsbasis. Hält das Gebiet und liefert Grundversorgung.",
+];
+const spec = (t) => (t === HQ ? command : plans[t]);
+const enemyNames = ["Wandler", "Läufer", "Brecher", "Speier", "Schreier", "Sprenger", "Gräber", "Titan"];
+const infected = [
+  // HP, speed, damage, weight
+  [48, 30, 9, 1],
+  [36, 56, 8, 0.95],
+  [198, 21, 26, 1.42],
+  [76, 29, 12, 1.07],
+  [92, 28, 12, 1.12],
+  [69, 43, 82, 1.14],
+  [99, 36, 13, 1.08],
+  [1020, 19, 66, 2.25],
 ];
 const perks = [
   ["Verbrannte Erde", "Feuer springt auf benachbarte Infizierte über."],
-  ["Letztes Gefecht", "Doppelter Schaden für 15 Sekunden nach einem Durchbruch."],
-  ["Sammler", "Zerstörte Barrikaden erstatten die Hälfte der Baukosten."],
-  ["Übertaktung", "50 % höhere Feuerrate, nach 10 Schüssen 2 Sekunden Kühlung."],
-  ["Nachtwache", "In geraden Wellen 30 % mehr Reichweite, aber zusätzliche Speier."],
+  ["Sanitätsdienst", "Trupps heilen außerhalb des Kampfs."],
+  ["Sammler", "Zusätzlicher Schrott für jeden Abschuss."],
+  ["Übertaktung", "25 % höhere Feuerrate aller Anlagen."],
+  ["Aufklärung", "20 % größere Reichweite für Trupps und Anlagen."],
 ];
-const waves = [
-  [16, 4],
-  [20, 7, 1],
-  [12, 3, 0, 2],
-  [20, 6, 2, 1, 2],
-  [25, 8, 2, 3, 1, 2, 0, 1],
-  [19, 8, 3, 2, 1, 0, 4],
-  [26, 12, 4, 4, 3, 4, 1],
-  [17, 9, 2, 2, 2, 3, 2],
-  [30, 12, 5, 4, 4, 4, 3],
-  [38, 16, 6, 5, 4, 5, 5, 2],
+const sectors = [
+  "Nordhafen",
+  "Kühlwerk",
+  "Grenzposten",
+  "Bruchwald",
+  "Fernmeldeamt",
+  "Werft",
+  "Verladehof",
+  "Wasserwerk",
+  "Nordring",
+  "Kaserne",
+  "Containerhafen",
+  "Westpark",
+  "Riverside",
+  "Altstadt",
+  "Messe",
+  "Güterbahnhof",
+  "Westend",
+  "Südring",
+  "Klinikviertel",
+  "Osttor",
+  "Sägewerk",
+  "Speicher",
+  "Raffinerie",
+  "Stadion",
+  "Flugfeld",
 ];
-const events = ["", "Nachschubabwurf", "Leitungsbrand", "Umleitung", "Brückensprengung"];
-const intensities = ["Mittel", "Schwer", "Leicht", "Mittel", "Boss"];
-const storeKey = "host-zero:campaign-1";
-function newCampaign(archive = 0) {
+const sector = (p) =>
+  Math.max(0, Math.min(4, Math.floor((p.y + LIMIT) / 2400))) * 5 +
+  Math.max(0, Math.min(4, Math.floor((p.x + LIMIT) / 2400)));
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+function generator(seed) {
+  return () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+}
+function unit(type, x, y, id, turn = 0) {
+  return { type, x, y, id, turn, hp: spec(type)[4], level: 1, cd: 0, active: true, online: true };
+}
+function newGame() {
+  const random = generator(5023),
+    sites = [];
+  for (let y = -5700; y < 5900; y += 690)
+    for (let x = -5700; x < 5900; x += 690) {
+      const u = x + random() * 390,
+        v = y + random() * 390;
+      if (Math.hypot(u, v) > 930) sites.push({ x: u, y: v, nest: random() < 0.39 });
+    }
+  sites.push(
+    { x: -437, y: -156 },
+    { x: 407, y: 242 },
+    { x: 518, y: -199, nest: true },
+    { x: -558, y: 335, nest: true },
+    { x: 91, y: -696, nest: true },
+    { x: -66, y: 718 }
+  );
+  sites.forEach((s, id) => Object.assign(s, { id, hp: s.nest ? 310 : 0, control: 0 }));
   return {
-    wave: 1,
-    zone: 0,
-    anchor: 0,
-    threat: -1,
-    scrap: 450,
-    ammo: 320,
-    req: 0,
+    version: 2,
+    seed: 53,
+    phase: "plan",
+    time: 0,
+    round: 1,
+    scrap: 620,
+    ammo: 360,
+    expansion: 1,
+    science: 0,
     perks: [],
     kills: 0,
-    archive,
-    plans: archive,
-    done: false,
-    areas: districts.map(() => ({ status: 0, health: 100, units: [] })),
+    next: 3,
+    spawn: 0,
+    units: [unit(HQ, 0, 0, 1), unit(TEAM, -125, 92, 2)],
+    zombies: [],
+    sites,
   };
 }
-function loadCampaign() {
+const saveKey = "host-zero:frontier2";
+function load() {
   try {
-    return JSON.parse(localStorage.getItem(storeKey)) || newCampaign();
-  } catch {
-    return newCampaign();
-  }
+    const s = JSON.parse(localStorage.getItem(saveKey));
+    if (s?.version === 2) return s;
+  } catch {}
+  return newGame();
 }
-let game = loadCampaign();
+let g = load(),
+  network = [],
+  power = 0,
+  used = 0,
+  areaSize = 0,
+  territoryDirty = true;
+const hq = () => g.units[0];
+const has = (i) => g.perks.includes(i);
+const hpMax = (u) => spec(u.type)[4] * (1 + 0.52 * (u.level - 1));
+const reach = (u) =>
+  u.taken ? 165 : spec(u.type)[3] * (1 + (u.level - 1) * 0.14) * (u.type > 0 && has(4) ? 1.2 : 1);
+const price = (t) => plans[t][1];
+const livingNest = (s) => s.nest && s.hp > 0;
+const frontier = (p) => network.reduce((v, r) => Math.min(v, dist(p, r) - reach(r)), Infinity);
+const regenCost = (u) => Math.ceil(Math.max(0, hpMax(u) - u.hp) * 0.14);
+const upgradeCost = (u) => Math.round((u.type === HQ ? 185 : price(u.type) * 0.75) * u.level);
 function save() {
   try {
-    localStorage.setItem(storeKey, JSON.stringify(game));
-  } catch {}
+    localStorage.setItem(saveKey, JSON.stringify(g));
+  } catch {
+    notify("Lokales Speichern nicht verfügbar");
+  }
 }
-const area = () => game.areas[game.zone];
-const controlled = () => game.areas.reduce((n, a) => n + (a.status === 1), 0);
-const income = () => game.areas.reduce((n, a, i) => n + (a.status === 1 ? districts[i][1] : 0), 0);
-const population = () => game.areas.reduce((n, a, i) => n + (a.status === 1 ? districts[i][2] : 0), 0);
-const energy = () => 12 + game.plans + (game.zone === 6 ? 6 : 0);
-const used = () => area().units.reduce((s, u) => s + equipment[u.type][2], 0);
-const perk = (i) => game.perks.includes(i);
-const unlocked = (i) => i < 5 || game.plans >= i - 4;
-const street = (i) => i === 1 || i === 2;
-const maxHP = (u) => (u.type === 1 ? (u.mod === 1 ? 630 : 210) : 100);
-const X = (x, y) => 640 + (x - y) * 54,
-  Y = (x, y) => 300 + (x + y) * 27;
-const eventId = () => (game.wave - 1) % 5;
-function reachable(i) {
-  if (game.areas[i].status < 0) return false;
+function reconnect() {
+  network = [hq(), ...g.sites.filter((s) => s.taken)];
+  const relays = g.units.filter((u) => u.type === 0);
+  for (const a of network)
+    for (const r of relays) {
+      if (!network.includes(r) && dist(a, r) <= reach(a) + 220) network.push(r);
+    }
+  power = 0;
+  used = 0;
+  for (const u of g.units) {
+    u.online = u.type === TEAM || (u.type === 0 ? network.includes(u) : frontier(u) <= 0);
+    if (u.online && spec(u.type)[2] < 0) power += -spec(u.type)[2] + 2 * (u.level - 1);
+  }
+  for (const u of g.units) {
+    const load = Math.max(0, spec(u.type)[2]);
+    u.active = u.online && used + load <= power;
+    if (u.active) used += load;
+  }
+  // Compute a union rather than charging overlapping land twice.
+  const claimed = new Set();
+  for (const r of network) {
+    const size = reach(r);
+    for (let i = Math.ceil((r.x - size) / 20); i <= (r.x + size) / 20; i++)
+      for (let j = Math.ceil((r.y - size) / 20); j <= (r.y + size) / 20; j++) {
+        if (Math.hypot(i * 20 - r.x, j * 20 - r.y) <= size && Math.max(Math.abs(i), Math.abs(j)) < 300)
+          claimed.add(i * 1000 + j);
+      }
+  }
+  areaSize = claimed.size * 0.0004;
+  territoryDirty = true;
+}
+function allowed(t, p, ignore) {
+  if (Math.max(Math.abs(p.x), Math.abs(p.y)) + spec(t)[5] > LIMIT) return "Außerhalb der Karte";
+  if (!ignore && g.scrap < price(t)) return "Zu wenig Schrott";
+  if (!ignore && t === 0 && g.expansion < 1) return "Nächste Expansion bei Rundenwechsel oder Nestzerstörung";
+  if (!ignore && spec(t)[2] > power - used) return "Generator benötigt";
+  const edge = frontier(p);
+  if (edge > (t === 0 ? 220 : 0)) return t === 0 ? "Zu weit vom Gebiet entfernt" : "Außerhalb deines Gebiets";
+  if (g.units.some((u) => u !== ignore && u.type !== TEAM && dist(u, p) < spec(t)[5] + spec(u.type)[5]))
+    return "Baufläche belegt";
+  if (g.sites.some((s) => livingNest(s) && dist(s, p) < 145)) return "Zuerst das Nest mit einem Trupp räumen";
+  if (g.sites.some((s) => !s.nest && dist(s, p) < 45)) return "Depot freihalten";
+  if (g.zombies.some((z) => dist(z, p) < 25)) return "Gebiet umkämpft";
+  return "";
+}
+function build(t, p, turn = 0, moving = null) {
+  const error = allowed(t, p, moving);
+  if (error) {
+    notify(error);
+    cue("error");
+    return null;
+  }
+  const u = moving || unit(t, p.x, p.y, g.next++, turn);
+  if (!moving) {
+    g.units.push(u);
+    g.scrap -= price(t);
+    if (t === 0) g.expansion--;
+  } else Object.assign(u, { x: p.x, y: p.y, turn });
+  reconnect();
+  cue(t === 0 ? "expand" : t === TEAM ? "squad" : "build", u);
+  effect("pulse", u, null, "#89fbd1", 0.66);
+  save();
+  return u;
+}
+function order(u, pos) {
+  u.target = { x: clamp(pos.x, -LIMIT + 10, LIMIT - 10), y: clamp(pos.y, -LIMIT + 10, LIMIT - 10) };
+  cue("order", u);
+  effect("pulse", u.target, null, "#ffcf74", 0.65);
+}
+function supplyRate() {
   return (
-    i === game.anchor ||
-    game.areas[i].status === 1 ||
-    game.areas[5].status === 1 ||
-    districts[i][3].some((j) => j === game.anchor || game.areas[j].status === 1)
+    0.85 +
+    network.filter((s) => s.type === 0).length * 0.42 +
+    g.sites.filter((s) => s.taken).length * 0.65 +
+    g.units.reduce(
+      (v, u) =>
+        v +
+        (u.active && u.type === 4
+          ? u.level * 1.35 * (g.sites.some((s) => s.taken && dist(u, s) < reach(u)) ? 2 : 1)
+          : 0),
+      0
+    )
   );
 }
-function pickThreat() {
-  // In even waves a second front can fall if the player fights elsewhere.
-  if (game.wave % 2) return -1;
-  const options = game.areas.map((a, i) => i).filter((i) => reachable(i) && i !== game.anchor);
-  options.sort((a, b) => game.areas[a].status - game.areas[b].status || districts[b][2] - districts[a][2]);
-  return options[0] ?? -1;
-}
-function composition() {
-  const counts = Array.from({ length: 8 }, (_, i) => waves[game.wave - 1][i] || 0);
-  if (game.zone === 3) counts[3] += 2;
-  if (game.zone === 4) counts[2] += 2;
-  if (perk(4) && game.wave % 2 === 0) counts[3] += 2;
-  return counts;
-}
-function radius(type) {
-  return equipment[type][3] * (game.zone === 0 ? 1.15 : 1) * (perk(4) && game.wave % 2 === 0 ? 1.3 : 1);
-}
-// All points are in street-grid coordinates. Lanes share a final stretch.
-function layout(zone) {
-  const bent = [0, 3, 5, 7].includes(zone);
-  const flank = [1, 3, 4, 6].includes(zone);
-  const end = [2, 4, 7].includes(zone);
-  const left = bent
-    ? [
-        [-5, 2],
-        [-2, 2],
-        [-2, 0],
-        [0, 0],
-      ]
-    : [
-        [-5, 2],
-        [-4, 2],
-        [-4, 0],
-        [0, 0],
-      ];
-  const right = flank
-    ? [
-        [0, -5],
-        [0, -3],
-        [-2, -3],
-        [-2, 0],
-        [0, 0],
-      ]
-    : [
-        [0, -5],
-        [0, 0],
-      ];
-  const tail = end
-    ? [
-        [1, 0],
-        [1, -2],
-        [6, -2],
-      ]
-    : [
-        [3, 0],
-        [3, -2],
-        [6, -2],
-      ];
-  const routes = [left.concat(tail), right.concat(tail)];
-  routes.push([[1, 4], [1, 0], ...tail.slice(end ? 1 : 0)]);
-  const pads = [];
-  function add(x, y, lane) {
-    if (!pads.some((p) => p.x === x && p.y === y)) pads.push({ x, y, lane });
-  }
-  const bend = bent ? -2 : -4;
-  for (const [x, y] of [
-    [-5, 1],
-    [bend + 1, 3],
-    [bend + 1, 1],
-    [-1, -1],
-    [2, 1],
-    [1, -3],
-    [3, -4],
-    [5, -1],
-    [0, 3],
-    [-3, -2],
-    [3, 2],
-    [2, -1],
-    [4, 0],
-  ]) {
-    if (
-      !routes.some((r) =>
-        r.some(
-          ([a, b], i) =>
-            i &&
-            x >= Math.min(a, r[i - 1][0]) &&
-            x <= Math.max(a, r[i - 1][0]) &&
-            y >= Math.min(b, r[i - 1][1]) &&
-            y <= Math.max(b, r[i - 1][1])
-        )
-      )
-    )
-      add(x, y, false);
-  }
-  for (const r of routes)
-    for (let i = 1; i < r.length; i++) {
-      const [a, b] = r[i - 1],
-        [c, d] = r[i],
-        n = Math.abs(a - c) + Math.abs(b - d);
-      for (let k = i === 1 ? 1 : 0; k < n; k++) add(a + ((c - a) * k) / n, b + ((d - b) * k) / n, true);
-    }
-  return { routes, pads };
-}
-function point(route, d) {
-  for (let i = 1; i < route.length; i++) {
-    const [x, y] = route[i - 1],
-      [a, b] = route[i],
-      len = Math.abs(x - a) + Math.abs(y - b);
-    if (d < len) return { x: x + ((a - x) * d) / len, y: y + ((b - y) * d) / len };
-    d -= len;
-  }
-  return null;
-}
-const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+reconnect();

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Host Zero · Stadtverteidigung</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 46 46" fill="currentColor">
+          <path d="M22 1 43 12 43 33 23 45 3 34 3 13Z" />
+          <path
+            fill="#10151b"
+            d="M18 7 11 11 11 22 17 26 17 18 23 21 29 18 29 26 35 22 35 11 28 7 28 13 23 16 18 13ZM9 26 19 32 19 26 23 24 27 26 27 32 37 26 37 31 23 39 9 31Z"
+          /></svg
+        ><strong>HOST <em>ZERO</em></strong>
+      </div>
+      <div id="resources"></div>
+      <div class="controls">
+        <button id="info" title="Spielanleitung (H)" aria-label="Spielanleitung" data-icon="help"></button>
+        <button id="audio" title="Ton umschalten" aria-label="Ton umschalten" data-icon="volume"></button>
+        <button id="pause" title="Pause (Leertaste)" aria-label="Pause" data-icon="pause"></button>
+        <button id="speed" title="Tempo wechseln" aria-label="Tempo wechseln">1×</button>
+      </div>
+    </header>
+    <main>
+      <canvas id="field" aria-label="Gefechtsfeld"></canvas>
+      <section class="zone hud">
+        <div id="district"></div>
+        <button id="city"><span data-icon="map"></span>Stadtkarte<span data-icon="arrow"></span></button>
+      </section>
+      <button id="forecast" class="hud" title="Aufklärung und Gegner ansehen"></button>
+      <div class="float left">
+        <button id="tech"><span data-icon="plan"></span>Forschung<b id="techDot"></b></button>
+      </div>
+      <div class="float right">
+        <button id="minus" aria-label="Verkleinern">−</button
+        ><button
+          id="center"
+          title="Kamera zentrieren"
+          aria-label="Kamera zentrieren"
+          data-icon="center"
+        ></button
+        ><button id="plus" aria-label="Vergrößern">+</button>
+      </div>
+      <div id="tips"></div>
+      <div id="activity"></div>
+      <div id="toast" role="status"></div>
+    </main>
+    <footer>
+      <div id="catalog"></div>
+      <div id="orders"><button id="go"></button><button id="fallback">Rückzug</button></div>
+    </footer>
+    <div id="veil" hidden>
+      <section role="dialog" aria-modal="true" aria-labelledby="modalHeading" id="modal"></section>
+    </div>
+    <script src="campaign.js"></script>
+    <script src="art.js"></script>
+    <script src="battle.js"></script>
+    <script src="ui.js"></script>
+    <script src="field.js"></script>
+  </body>
+</html>

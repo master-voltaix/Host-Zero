@@ -1,6 +1,7 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 const paths = {
+  build: "M3 17 14 6l4 4L7 21H3z M9 5l4-3 6 1 4 5-4 4z M14 16l5 5 3-3-5-5",
   team: "M4 20v-3a5 5 0 0110 0v3 M12 7a3 3 0 11-6 0 3 3 0 016 0 M15 5a3 3 0 010 6 M16 13q5 0 5 6",
   expand: "M3 9V3h6 M15 3h6v6 M21 15v6h-6 M9 21H3v-6 M15 9l6-6 M9 15l-6 6",
   lab: "M9 3h6 M10 3v7L4 20q0 1 1 1h14q1 0 1-1L14 10V3 M8 15h8",
@@ -45,6 +46,7 @@ let choice = -1,
   speed = 1;
 let pointer = null,
   hovered = null,
+  rosterOpen = false,
   anim = 0,
   timer;
 const keys = "1234567890T",
@@ -58,41 +60,27 @@ function notify(msg) {
 function insert(el, text) {
   if (el.innerHTML !== text) el.innerHTML = text;
 }
+function teamName(u) {
+  const n = u.callSign ?? g.units.filter((a) => a.type === TEAM).indexOf(u);
+  return (
+    ["Alpha", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Golf", "Hotel"][n] || "Trupp " + pad(n + 1)
+  );
+}
+function portrait(t) {
+  return artSource(t === TEAM ? "operator" : t === HQ ? "hq" : t);
+}
 function menu() {
-  const keyNames = ["Schrott", "Munition", "Energie", "Expansion", "Abschüsse"];
-  $("resources").innerHTML = keyNames
+  $("baseImg").src = portrait(HQ);
+  $("resources").innerHTML = ["Schrott", "Munition", "Energie", "Expansion", "Abschüsse"]
     .map(
       (name, i) =>
-        '<div class="stat" title="' +
-        name +
-        '"><i style="color:' +
-        ["#ffca65", "#e0bd8e", "#7dc5ec", "#70dec0", "#f37d64"][i] +
-        '">' +
-        icon(["scrap", "ammo", "power", "land", "horde"][i]) +
-        "</i><div><small>" +
-        name +
-        '</small><span id="res' +
-        i +
-        '"></span></div></div>'
+        `<div class="stat" title="${name}"><i>${icon(["scrap", "ammo", "power", "land", "horde"][i])}</i><div><small>${name}</small><span id="res${i}"></span></div></div>`
     )
     .join("");
   $("catalog").innerHTML = slotOrder
     .map(
       (t, i) =>
-        '<button class="item" id="item' +
-        t +
-        '" title="' +
-        plans[t][6] +
-        '"><small>' +
-        keys[i] +
-        '</small><img alt="" src="' +
-        artSource(t === TEAM ? "troop0" : t) +
-        '"><b>' +
-        plans[t][0] +
-        '</b><span class="price">' +
-        icon("scrap") +
-        price(t) +
-        "</span></button>"
+        `<button class="item" id="item${t}" aria-label="${plans[t][0]} für ${price(t)} Schrott"><kbd>${keys[i]}</kbd><img alt="" src="${portrait(t)}"><b>${plans[t][0]}</b><span class="price">${icon("scrap")}${price(t)}</span></button>`
     )
     .join("");
   for (const t of slotOrder) {
@@ -107,21 +95,68 @@ function menu() {
     };
   }
 }
+function setRoster(open) {
+  rosterOpen = open;
+  $("roster").hidden = !open;
+  $("catalog").hidden = open;
+  $("squad").classList.toggle("active", open);
+  $("buildTab").classList.toggle("active", !open);
+}
+function refreshRoster(teams) {
+  const assigned = new Set(teams.map((u) => u.callSign));
+  for (const u of teams)
+    if (u.callSign == null) {
+      let n = 0;
+      while (assigned.has(n)) n++;
+      u.callSign = n;
+      assigned.add(n);
+    }
+  $("count").textContent = pad(teams.length);
+  if (!rosterOpen) return;
+  if (!teams.length) {
+    setRoster(false);
+    return;
+  }
+  const roster = $("roster");
+  if (roster.dataset.ids !== teams.map((a) => a.id).join(",")) {
+    roster.dataset.ids = teams.map((a) => a.id).join(",");
+    roster.innerHTML =
+      teams
+        .map(
+          (u) =>
+            `<button class="unit" id="unit${u.id}"><img alt="" src="${portrait(TEAM)}"><div><small>4 Soldaten</small><b>${teamName(u)}</b><span></span><div class="meter"><div></div></div><div class="members" title="Schüsse der vier Soldaten"><i></i><i></i><i></i><i></i></div></div></button>`
+        )
+        .join("") + '<button id="recruit">+ Trupp anfordern</button>';
+    $("recruit").onclick = () => choose(TEAM);
+  }
+  for (const u of teams) {
+    const el = $("unit" + u.id);
+    el.onclick = () => {
+      select(u);
+      focusPoint(u);
+    };
+    el.classList.toggle("active", u === selected);
+    el.querySelector("span").textContent =
+      g.time - u.fired < 1
+        ? "Im Gefecht"
+        : u.target
+          ? g.phase === "plan"
+            ? "Marsch geplant"
+            : "Unterwegs"
+          : "Bereit";
+    el.querySelectorAll(".members i").forEach((lamp, i) => {
+      lamp.classList.toggle("firing", g.time - u.shots?.[i]?.at < 0.175);
+    });
+    el.querySelector(".meter div").style.width = (u.hp / hpMax(u)) * 100 + "%";
+  }
+}
 function hint(t) {
-  const p = plans[t];
-  $("selection").hidden = false;
-  $("selection").innerHTML =
-    "<h2>" +
-    p[0] +
-    "</h2><small>" +
-    p[1] +
-    " Schrott · " +
-    (p[2] < 0 ? "+" + -p[2] : p[2]) +
-    " Energie" +
-    (p[3] ? " · " + Math.round(reach(unit(t, 0, 0))) + " m" : "") +
-    "</small><p>" +
-    p[6] +
-    "</p>";
+  const p = plans[t],
+    el = $("selection");
+  el.hidden = false;
+  el.innerHTML = `<div class="identity"><img src="${portrait(t)}" alt=""><div><small>${choice === t ? "Platzieren" : "Bauplan"}</small>
+  <h2>${p[0]}</h2><div class="details">${icon("scrap")}${price(t)} ${p[2] ? icon("power") + (p[2] < 0 ? "+" : "−") + Math.abs(p[2]) : ""} ${p[3] ? icon("center") + Math.round(reach(unit(t, 0, 0))) + " m" : ""}</div></div></div>
+  <p>${p[6]}</p>`;
 }
 function cancel() {
   $("selection").replaceChildren();
@@ -137,6 +172,7 @@ function choose(t) {
     return;
   }
   cancel();
+  setRoster(false);
   choice = t;
   cue("select");
   hint(t);
@@ -146,26 +182,21 @@ function select(u) {
   cancel();
   selected = u;
   if (!u) return;
+  setRoster(u.type === TEAM);
   cue(u.type === TEAM ? "squad" : "select", u);
   const el = $("selection");
   el.hidden = false;
   const actions = [];
   if (u.level < 3 && u.type !== 8) actions.push(["upgrade", "Ausbau · " + upgradeCost(u)]);
-  if (u.type !== 8) actions.push(["repair", "Reparieren"]);
+  if (u.type !== 8) actions.push(["repair", u.type === TEAM ? "Heilen" : "Reparieren"]);
+  if (u.type === TEAM) actions.push(["stop", "Halten"]);
   if (u.type > 0 && u.type !== TEAM) actions.push(["move", "Versetzen"]);
   if (u.type !== HQ) actions.push(["sell", "Verwerten"]);
-  el.innerHTML =
-    '<button class="close" onclick="cancel()">×</button><h2>' +
-    spec(u.type)[0] +
-    " · " +
-    u.level +
-    '</h2><small id="hp"></small><p>' +
-    (u.type === TEAM
-      ? "Linksklick ins Gelände zum Bewegen. Nester und Depots direkt ansteuern."
-      : spec(u.type)[6]) +
-    '</p><div class="row">' +
-    actions.map(([key, label]) => '<button id="' + key + '">' + label + "</button>").join("") +
-    "</div>";
+  el.innerHTML = `<button class="close" aria-label="Auswahl aufheben" onclick="cancel()">×</button>
+    <div class="identity"><img alt="" src="${portrait(u.type)}">
+    <div><small>Stufe ${pad(u.level)}${u.type === TEAM ? " / 4 Soldaten" : ""}</small>
+    <h2>${u.type === TEAM ? teamName(u) : spec(u.type)[0]}</h2><div id="hp"></div></div></div>
+    <div class="row orders">${actions.map(([key, label]) => '<button id="' + key + '">' + label + "</button>").join("")}</div>`;
   function pay(value, fn) {
     if (g.scrap < value) {
       notify("Zu wenig Schrott");
@@ -190,8 +221,15 @@ function select(u) {
     $("repair").onclick = () =>
       pay(regenCost(u), () => {
         u.hp = hpMax(u);
-        cue("repair", u);
+        cue(u.type === TEAM ? "squad" : "repair", u);
       });
+  if ($("stop"))
+    $("stop").onclick = () => {
+      u.target = null;
+      cue("order", u);
+      save();
+      sync();
+    };
   if ($("move"))
     $("move").onclick = () => {
       choose(u.type);
@@ -203,7 +241,7 @@ function select(u) {
       pay(-Math.floor((price(u.type) * 0.6 * u.hp) / hpMax(u)), () => {
         if (u.type === 0) g.expansion++;
         g.units.splice(g.units.indexOf(u), 1);
-        cue("sell", u);
+        cue(u.type === TEAM ? "order" : "sell", u);
         cancel();
       });
   sync();
@@ -220,26 +258,41 @@ function sync() {
       " TP" +
       (reach(u) > 0 ? " · " + Math.round(reach(u)) + " m" : "") +
       (u.active ? "" : u.online ? " · Strom fehlt" : " · Ohne Verbindung");
+    if ($("stop")) $("stop").disabled = !u.target;
     if ($("repair")) {
       $("repair").disabled = u.hp >= hpMax(u);
-      $("repair").textContent = "Reparieren · " + regenCost(u);
+      $("repair").textContent =
+        (u.type === TEAM ? "Heilen" : "Reparieren") + (regenCost(u) ? " · " + regenCost(u) : "");
     }
   }
   const resources = [Math.floor(g.scrap), g.ammo, used + "<em> / " + power + "</em>", g.expansion, g.kills];
   resources.forEach((v, i) => insert($("res" + i), String(v)));
   $("science").textContent = g.science;
-  $("round").textContent = "Runde " + pad(g.round);
+  $("round").textContent = pad(g.round);
   $("phase").textContent = live ? "Ansturm" : "Vorbereitung";
-  $("timer").textContent = live ? clock(Math.ceil(ROUND * g.round - g.time)) : "00:00";
+  $("status").textContent = live ? g.zombies.length + " Infizierte" : "Gebiet sichern";
+  $("timer").textContent = live ? clock(Math.ceil(ROUND * g.round - g.time)) : "";
+  document.body.classList.toggle("live", live);
+  $("baseLevel").textContent = "Stufe " + pad(hq().level);
+  $("integrity").textContent = Math.ceil(hq().hp) + " / " + hpMax(hq()) + " TP";
+  $("health").style.width = (hq().hp / hpMax(hq())) * 100 + "%";
+  insert($("income"), icon("scrap") + " +" + supplyRate().toFixed(2).replace(".", ",") + " /s");
   $("track").firstElementChild.style.width = (live ? (100 * (g.time % ROUND)) / ROUND : 100) + "%";
   $("district").textContent = sectors[sector(cam)];
   $("area").textContent = areaSize.toFixed(2).replace(".", ",") + " km²";
   $("zoom").textContent = Math.round((cam.k / homeZoom) * 100) + " %";
   $("speed").textContent = speed + "×";
   $("go").classList.toggle("live", live);
-  insert($("go"), live ? icon("ammo") + " +120 für 35" : icon("start") + " Ansturm starten");
-  $("squad").disabled = !g.units.some((u) => u.type === TEAM);
-  $("squad").lastChild.textContent = selected?.type === TEAM ? "Nächster Trupp" : "Trupp wählen";
+  const action = live
+    ? icon("ammo") + " +120 Munition " + icon("scrap") + " 35"
+    : "Ansturm starten " + icon("start");
+  if ($("go").dataset.mode !== g.phase) {
+    $("go").innerHTML = action;
+    $("go").dataset.mode = g.phase;
+  }
+  const teams = g.units.filter((u) => u.type === TEAM);
+  $("squad").disabled = !teams.length;
+  refreshRoster(teams);
   for (const t of slotOrder)
     $("item" + t).classList.toggle(
       "poor",
@@ -247,21 +300,14 @@ function sync() {
     );
   const tip =
     cam.k === minZoom
-      ? "Klick zum Hineinzoomen · Gold = Depot · Rot = Nest"
+      ? "Klick zum Hineinzoomen"
       : choice >= 0
-        ? icon("mouse") + " Platzieren · Umschalt für Serie · Esc abbrechen"
-        : selected
-          ? ""
+        ? "Umschalt für Serie · Esc abbrechen"
+        : selected?.type === TEAM
+          ? "Ins Gelände klicken zum Bewegen"
           : live
-            ? icon("clock") +
-              " " +
-              clock(g.time) +
-              " · " +
-              g.zombies.length +
-              " Infizierte · +" +
-              rate.toFixed(1) +
-              " Schrott/s"
-            : icon("mouse") + " Ziehen zum Bewegen · Mausrad zum Zoomen";
+            ? icon("clock") + " " + clock(g.time)
+            : icon("mouse") + " Ziehen · Mausrad zum Zoomen";
   insert($("tips"), tip);
 }
 function modal(title, content) {
@@ -289,7 +335,7 @@ function closeModal() {
 function help() {
   modal(
     "Einsatzleitung",
-    '<p>Erweitere dein Gebiet und halte dein HQ so lange wie möglich. Nach dem Start strömen die Infizierten pausenlos heran. Alle 50 Sekunden wird der Ansturm stärker.</p><p><b>Gebiet</b> · Der türkise Kreis ist dein Bauland. Setze einen Außenposten an den Rand oder bis zu 220 m darüber hinaus. Jede Runde und jedes zerstörte Nest bringen eine Expansion. Verlorene Verbindungen legen Bauten still.</p><p><b>Trupps</b> · Wähle einen Trupp und klicke ins Gelände. Sichere goldene Depots für 165 m neues Bauland und Einkommen und greife rote Nester für Forschung und Schrott an. Einheiten bewegen sich nach dem Start.</p><p><b>Steuerung</b> · WASD oder Ziehen verschiebt die Karte. M zeigt die ganze Welt. Pos1 zentriert das HQ. Mit 1–0 und T wählst du Bauoptionen. R spiegelt die Vorschau. Umschalt platziert mehrfach. Esc bricht ab. Leertaste pausiert.</p><button class="primary" onclick="closeModal()">Verstanden</button>'
+    '<p>Erweitere dein Gebiet und halte dein HQ so lange wie möglich. Nach dem Start strömen die Infizierten pausenlos heran. Alle 50 Sekunden wird der Ansturm stärker.</p><p><b>Gebiet</b> · Der türkise Kreis ist dein Bauland. Setze einen Außenposten an den Rand oder bis zu 220 m darüber hinaus. Jede Runde und jedes zerstörte Nest bringen eine Expansion. Verlorene Verbindungen legen Bauten still.</p><p><b>Trupps</b> · Wähle unter Trupps ein Team und klicke ins Gelände. Die vier Anzeigen leuchten bei den einzelnen Schüssen auf. Halten bricht den Marsch ab. Sichere goldene Depots für 165 m neues Bauland und Einkommen und greife rote Nester für Forschung und Schrott an. Einheiten bewegen sich nach dem Start.</p><p><b>Steuerung</b> · WASD oder Ziehen verschiebt die Karte. M zeigt die ganze Welt. Pos1 zentriert das HQ. Mit 1–0 und T wählst du Bauoptionen. R spiegelt die Vorschau. Umschalt platziert mehrfach. Esc bricht ab. Leertaste pausiert.</p><button class="primary" onclick="closeModal()">Verstanden</button>'
   );
 }
 function research() {
@@ -386,11 +432,14 @@ function gameOver() {
   );
 }
 function restart() {
+  clearTimeout(timer);
+  $("notice").textContent = "";
   g = newGame();
   reconnect();
   cancel();
   closeModal();
   speed = 1;
+  setRoster(false);
   effects = [];
   center();
   save();
@@ -398,7 +447,7 @@ function restart() {
 }
 $("go").onclick = () => {
   if (g.phase === "plan") {
-    cancel();
+    if (!rosterOpen) cancel();
     start();
     sync();
     return;
@@ -418,13 +467,20 @@ $("info").onclick = help;
 $("audio").onclick = options;
 $("pause").onclick = pause;
 $("tech").onclick = research;
+$("manage").onclick = () => {
+  select(hq());
+  center();
+};
+$("buildTab").onclick = () => {
+  cancel();
+  setRoster(false);
+};
 $("squad").onclick = () => {
-  const list = g.units.filter((u) => u.type === TEAM);
-  const u = list[(list.indexOf(selected) + 1) % list.length];
-  if (u) {
-    select(u);
-    focusPoint(u);
-  }
+  const units = g.units.filter((u) => u.type === TEAM);
+  if (!units.length) return;
+  const u = units[(units.indexOf(selected) + 1) % units.length];
+  select(u);
+  focusPoint(u);
 };
 $("veil").onclick = (e) => {
   if (e.target === $("veil")) closeModal();

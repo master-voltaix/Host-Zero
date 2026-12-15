@@ -37,9 +37,34 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Game) as server, sync_playwright() as
     assert not evaluate("audioError"), evaluate("audioError")
     wait("currentMusic?.key === 'deadlock' && currentMusic.player.currentTime > .4")
     assert evaluate("lastCue.has('alarm')")
-    assert evaluate("[buffers.size, loops.size, songs.size]") == [40, 4, 4]
+    assert evaluate("[buffers.size, loops.size, songs.size]") == [46, 4, 4]
     assert evaluate("Object.values(sounds).every(([names]) => names.every(n => buffers.has(n)))")
     page.click("#audio")
+    # Freeze the simulation in the mixer to test one complete volley.
+    played = evaluate("""() => {
+        const heard = [];
+        const original = AudioBufferSourceNode.prototype.start;
+        AudioBufferSourceNode.prototype.start = function (...args) {
+            for (const [id, sample] of buffers)
+                if (sample.buffer === this.buffer) heard.push(id);
+            return original.apply(this, args);
+        };
+        try {
+            const team = g.units[1];
+            g.zombies = [];
+            spawn(7, {x:team.x-100, y:team.y});
+            team.cd=0;
+            team.member=0;
+            for (let i=0; i<26; ++i) {
+                g.time+=.04;
+                act(team,.04);
+            }
+            return heard;
+        } finally {
+            AudioBufferSourceNode.prototype.start = original;
+        }
+    }""")
+    assert played == ["single0","single1","single2","single3"], played
     page.click("#mix-toggle")
     wait("bus.master.gain.value < .001")
     page.click("#mix-toggle")
@@ -60,4 +85,4 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Game) as server, sync_playwright() as
     assert not network, network
     browser.close()
     server.shutdown()
-    print("All 48 recordings loaded offline. Alarm, music, mixer, defeat and restart passed.")
+    print("All 54 clips loaded offline. Alarm, music, mixer, defeat and restart passed.")

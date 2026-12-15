@@ -56,7 +56,15 @@ function hit(p) {
     best = Infinity;
   for (const u of g.units) {
     const h = u.type === HQ ? 20 : u.type === TEAM ? 10 : 14;
-    const d = Math.hypot(u.x - p.x, (u.y - p.y) * SQUASH - h);
+    const d =
+      u.type === TEAM
+        ? Math.min(
+            ...formation.map((_, i) => {
+              const member = soldier(u, i);
+              return Math.hypot(member.x - p.x, (member.y - p.y) * SQUASH - 14);
+            })
+          )
+        : Math.hypot(u.x - p.x, (u.y - p.y) * SQUASH - h);
     if (d < best && d < Math.max(14 / cam.k, spec(u.type)[5] * 0.93)) {
       match = u;
       best = d;

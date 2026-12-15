@@ -157,10 +157,6 @@
     "id": "8fddbc53-0684-4151-99b5-d32417da8090",
     "filename": "ES_Guns, Rifle, Shot, Rifle Range - Epidemic Sound.mp3"
   },
-  "shot2": {
-    "id": "33ded3c8-5da7-4347-9218-ed53e386b91b",
-    "filename": "ES_Rifle, Large Shot 02 - Epidemic Sound.mp3"
-  },
   "shriek": {
     "id": "b8aa59bf-552f-4299-b8f1-c5247629cd24",
     "filename": "ES_Creatures, Monster, Demon Screech, Horror 01 - Epidemic Sound.mp3"
@@ -196,7 +192,39 @@
     "filename": "ES_Mechanical, Ratchet, Crank, Fastening, Metal, Single, Small 01 - Epidemic Sound.mp3"
   },
   "zap": {
-    "id": "1b716b60-336b-45fc-8e7e-2d744dc080f5",
-    "filename": "ES_Magic, Elemental, Electricity, Zap, Spark, Power 01 - Epidemic Sound.mp3"
+    "id": "581586f9-12c7-45fe-875e-8835da883295",
+    "filename": "ES_Electricity, Arc, Actuated, Movement, Short, Back & Forth - Epidemic Sound.mp3"
+  },
+  "single0": {
+    "filename": "ES_Guns, Automatic, Assault Rifle, AK47, Single Shots - Epidemic Sound.mp3",
+    "id": "4ae17790-349d-43b2-b205-9a459d7ebd1a",
+    "start": 0.665
+  },
+  "single1": {
+    "filename": "ES_Guns, Automatic, Assault Rifle, AK47, Single Shots - Epidemic Sound.mp3",
+    "id": "4ae17790-349d-43b2-b205-9a459d7ebd1a",
+    "start": 3.88
+  },
+  "single2": {
+    "filename": "ES_Guns, Automatic, Assault Rifle, AK47, Single Shots - Epidemic Sound.mp3",
+    "id": "4ae17790-349d-43b2-b205-9a459d7ebd1a",
+    "start": 6.71
+  },
+  "single3": {
+    "filename": "ES_Guns, Automatic, Assault Rifle, AK47, Single Shots - Epidemic Sound.mp3",
+    "id": "4ae17790-349d-43b2-b205-9a459d7ebd1a",
+    "start": 8.82
+  },
+  "mortar": {
+    "id": "79b47d7e-99e0-4f85-b8a6-f62683d09e70",
+    "filename": "ES_Guns, Artillery, Mortar, 120mm, Distance 30m 03 - Epidemic Sound.mp3"
+  },
+  "post": {
+    "id": "1325382f-dc38-43fe-8365-b3ef8ee5fce2",
+    "filename": "ES_Tools, Hand, Hammer, Knock On Metal Tent Peg, Close, Hard - Epidemic Sound.mp3"
+  },
+  "barricade": {
+    "id": "00ded1a4-8101-4337-8658-3967f5464cb8",
+    "filename": "ES_Tools, Hand, Hammer, Hit Wood Decking Plank 02 - Epidemic Sound.mp3"
   }
 }

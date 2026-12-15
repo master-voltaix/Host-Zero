@@ -21,6 +21,13 @@ def package(source):
             "-filter:a", "volume=-4dB", "-ar", "44100", "-b:a", "160k", "-f", "mp3", "-"
         ])
         audio.update(title=entry["title"], artist=entry["artist"])
+    elif "start" in entry:
+        # One clean transient per soldier, with a short natural decay.
+        data = subprocess.check_output([
+            "ffmpeg", "-v", "error", "-ss", str(entry["start"]), "-i", str(path),
+            "-t", "0.61", "-vn", "-map_metadata", "-1", "-filter:a",
+            "highpass=f=115,afade=t=out:st=0.29:d=0.31", "-b:a", "192k", "-f", "mp3", "-"
+        ])
     else:
         data = path.read_bytes()
     audio["data"] = base64.b64encode(data).decode("ascii")

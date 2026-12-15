@@ -300,6 +300,9 @@ const sounds = {
   squad: [["radio3", "radio2"], 0.48, 1.1, "radio"],
   error: [["lock"], 0.35, 0.24],
   build: [["build", "heavy"], 0.52, 0.15],
+  post: [["post"], 0.39, 0.24],
+  barricade: [["barricade"], 0.46, 0.13],
+  mortar: [["mortar"], 0.36, 0.25],
   expand: [["flag"], 0.64, 0.6],
   repair: [["repair", "wrench"], 0.64, 0.4],
   upgrade: [["wrench"], 0.6, 0.38],
@@ -307,7 +310,9 @@ const sounds = {
   alarm: [["alarm"], 0.24, 10],
   round: [["clank"], 0.48, 3],
   shot: [["burst1", "burst2"], 0.22, 0.32],
-  rifle: [["shot1", "shot2"], 0.21, 0.38],
+  guard: [["shot1"], 0.15, 0.16],
+  rifle: [["single0", "single1", "single2", "single3"], 0.245, 0],
+  structure: [["clank", "heavy"], 0.18, 0.34],
   blast: [["blast1", "blast2"], 0.61, 0.39],
   flame: [["flame1", "flame2"], 0.28, 0.63],
   zap: [["zap"], 0.25, 0.39],
@@ -331,7 +336,7 @@ function cue(key, pos, delay = 0) {
   if (!mix[channel]) return;
   if (!audioReady) {
     // Keep the first actions during a slow load without queuing a backlog of combat.
-    if (["alarm", "build", "order", "squad", "select", "expand", "growl"].includes(key))
+    if (["alarm", "build", "order", "squad", "select", "expand", "growl", "barricade"].includes(key))
       pendingCues.set(key, pos);
     return;
   }
@@ -339,11 +344,14 @@ function cue(key, pos, delay = 0) {
   if (now - (lastCue.get(key) ?? -Infinity) < gap) return;
   const radio = channel === "radio",
     important = radio || ["lost", "alarm", "round", "breach", "titan", "capture", "liberate"].includes(key);
-  if (voices.size >= (important ? 24 : 16)) return;
+  if (voices.size >= (important ? 48 : key === "rifle" ? 40 : 18)) return;
   const { pan, weight } = pos && !radio && terrainReady ? proximity(pos) : { pan: 0, weight: 1 };
   if (!important && weight < 0.04) return;
   const choices = names.filter((s) => s !== previous.get(key));
-  const name = choices[Math.floor(Math.random() * choices.length)] || names[0];
+  const name =
+    key === "rifle" && Number.isInteger(pos?.member)
+      ? names[pos.member]
+      : choices[Math.floor(Math.random() * choices.length)] || names[0];
   const sample = buffers.get(name);
   if (!sample) return;
   lastCue.set(key, now);
@@ -372,6 +380,6 @@ function cue(key, pos, delay = 0) {
   };
   src.start(now + delay, sample.offset);
   if (key === "build" || key === "upgrade") cue("tool", pos, 0.23);
-  if (key === "supply" || key === "expand") cue("latch", pos, 0.18);
-  if (key === "collapse") cue("blast", pos, 0.08);
+  if (key === "expand") cue("post", pos, 0.16);
+  if (key === "supply") cue("latch", pos, 0.18);
 }

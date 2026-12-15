@@ -30,7 +30,7 @@ const plans = [
     205,
     250,
     24,
-    "Bewegliche Einheit. Klicke ins Gelände, um Depots zu sichern und Nester zu räumen.",
+    "Vier Soldaten sichern Depots und räumen Nester. Jeder feuert einmal pro Salve.",
   ],
 ];
 const command = [
@@ -227,7 +227,7 @@ function build(t, p, turn = 0, moving = null) {
     if (t === 0) g.expansion--;
   } else Object.assign(u, { x: p.x, y: p.y, turn });
   reconnect();
-  cue(t === 0 ? "expand" : t === TEAM ? "squad" : "build", u);
+  cue(t === 0 ? "expand" : t === TEAM ? "squad" : t === 2 ? "barricade" : t === 8 ? "latch" : "build", u);
   effect("pulse", u, null, "#89fbd1", 0.66);
   save();
   return u;

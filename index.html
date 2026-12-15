@@ -12,10 +12,16 @@
     <div class="vignette"></div>
     <header>
       <div class="brand">
-        <svg viewBox="0 0 56 50">
-          <path fill="currentColor" d="M27 1 4 41h13l4-7h-5l11-19 10 18H26l-4 8h29L30 4z" />
-          <path fill="#edeade" d="M27 22l-5 9h10z" /></svg
-        >HOST<span>ZERO</span>
+        <svg viewBox="0 0 56 56" aria-hidden="true">
+          <path
+            fill="currentColor"
+            fill-rule="evenodd"
+            d="M5 14 28 1l23 13v28L28 55 5 42zm7 4v20l16 9 16-9V18L28 9z"
+          />
+          <path fill="#161817" d="M0 39 48 2l7 10L8 54z" />
+          <path fill="currentColor" d="M3 43 48 8l5 4L8 48z" />
+        </svg>
+        <span>HOST <b>ZERO</b></span>
       </div>
       <div id="resources"></div>
       <div class="controls">
@@ -25,14 +31,21 @@
         <button id="speed" title="Tempo wechseln" aria-label="Tempo wechseln">1×</button>
       </div>
     </header>
-    <section class="panel stage">
-      <div class="row"><i data-icon="horde"></i><strong id="round"></strong><small>∞</small></div>
-      <div id="track"><div></div></div>
-      <div class="between"><b id="phase"></b><span id="timer"></span></div>
+    <section class="stage">
+      <div class="badge"><small>Runde</small><strong id="round"></strong></div>
+      <div class="stageCopy">
+        <b id="phase"></b>
+        <div id="track"><div></div></div>
+        <div class="between"><span id="status"></span><span id="timer"></span></div>
+      </div>
     </section>
-    <button id="tech"><i data-icon="lab"></i>Forschung <b id="science">0</b></button>
-    <aside class="panel">
-      <div class="between"><i data-icon="map"></i><b id="district">Riverside</b><span>N ↑</span></div>
+    <button id="go"></button>
+    <div id="notice" role="status"></div>
+    <aside>
+      <div class="mapTitle">
+        <i data-icon="map"></i><b id="district">Riverside</b>
+        <button id="full" title="Gesamtansicht (M)" data-icon="expand" aria-label="Gesamtansicht"></button>
+      </div>
       <canvas
         id="radar"
         width="370"
@@ -40,30 +53,46 @@
         title="Klicken zum Navigieren"
         aria-label="Minikarte"
       ></canvas>
-      <div class="between">
-        <span id="area"></span
-        ><button id="full" title="Gesamtansicht (M)" data-icon="expand" aria-label="Gesamtansicht"></button>
-      </div>
+      <div class="mapData"><span id="area"></span><span>N ↑</span></div>
     </aside>
-    <div id="callout" hidden></div>
-    <div id="notice" role="status"></div>
-    <div id="selection" class="panel" hidden></div>
     <div class="zoom">
       <button
         id="home"
         title="Zum Hauptquartier (Pos1)"
         data-icon="center"
         aria-label="Zum Hauptquartier"
-      ></button
-      ><button id="minus" aria-label="Verkleinern">−</button><span id="zoom">100 %</span
-      ><button id="plus" aria-label="Vergrößern">+</button>
+      ></button>
+      <button id="minus" aria-label="Verkleinern">−</button><span id="zoom">100 %</span>
+      <button id="plus" aria-label="Vergrößern">+</button>
     </div>
-    <div id="tips"></div>
     <footer>
-      <div id="catalog"></div>
-      <div id="actions">
-        <button id="go"></button><button id="squad"><i data-icon="team"></i>Trupp wählen</button>
+      <div id="console">
+        <nav>
+          <button id="buildTab" class="active"><i data-icon="build"></i>Bauen</button>
+          <button id="squad"><i data-icon="team"></i>Trupps <b id="count"></b></button>
+          <button id="tech"><i data-icon="lab"></i>Forschung <b id="science">0</b></button>
+          <div id="tips"></div>
+        </nav>
+        <div id="catalog"></div>
+        <div id="roster" hidden></div>
       </div>
+      <section id="inspector">
+        <div id="baseView">
+          <div class="identity">
+            <img id="baseImg" alt="" />
+            <div>
+              <small id="baseLevel"></small>
+              <h2>Hauptquartier</h2>
+              <div id="integrity"></div>
+            </div>
+          </div>
+          <div class="meter"><div id="health"></div></div>
+          <div class="between baseActions">
+            <span id="income"></span><button id="manage">Verwalten <i data-icon="arrow"></i></button>
+          </div>
+        </div>
+        <div id="selection" hidden></div>
+      </section>
     </footer>
     <div id="veil" hidden>
       <section role="dialog" aria-modal="true" aria-labelledby="modalHeading" id="modal"></section>

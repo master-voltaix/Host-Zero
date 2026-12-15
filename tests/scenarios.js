@@ -9,7 +9,10 @@ const localStorage = {
   },
 };
 function notify() {}
-function cue() {}
+const cues = [];
+function cue(name, pos) {
+  cues.push({ name, pos });
+}
 const p = (x, y) => ({ x, y });
 const step = (seconds) => {
   for (let i = 0; i < Math.round(seconds * 25); i++) tick(0.04);
@@ -18,6 +21,22 @@ function reset() {
   g = newGame();
   reconnect();
 }
+const team = g.units[1];
+spawn(7, p(team.x - 120, team.y));
+const target = g.zombies[0];
+for (let i = 0; i < 28; i++) {
+  g.time += 0.04;
+  act(team, 0.04);
+}
+assert.equal(target.max - target.hp, 78);
+assert.deepEqual(
+  cues.map((c) => c.pos.member),
+  [0, 1, 2, 3]
+);
+assert(cues.every((c) => c.name === "rifle"));
+assert.equal(new Set(effects.map((e) => e.x)).size, 4);
+assert(team.shots.every((shot, i) => !i || shot.at > team.shots[i - 1].at));
+reset();
 const areaStart = areaSize;
 assert.equal(network.length, 1);
 assert(allowed(1, p(386, 20)));

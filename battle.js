@@ -66,14 +66,20 @@ function damage(u, h) {
   u.hp = Math.max(0, u.hp - h);
   u.hit = g.time;
   if (u.hp <= 0) {
-    effect("burst", u, null, "#ff9b4a", 0.64);
-    cue("collapse", u);
-  } else cue(u === hq() ? "breach" : "hit", u);
+    if (u.type === TEAM) {
+      effect("blood", u, null, "#9d3e2e", 0.44);
+      cue("hit", u);
+    } else {
+      effect("burst", u, null, "#ff9b4a", 0.64);
+      cue("collapse", u);
+    }
+  } else cue(u === hq() ? "breach" : u.type === TEAM ? "hit" : "structure", u);
 }
 function advance(p, target, step) {
   const d = dist(p, target);
   if (d < 0.1) return;
-  p.facing = target.x >= p.x ? 1 : -1;
+  p.heading = Math.atan2(target.x - p.x, target.y - p.y);
+  p.stride = (p.stride || 0) + Math.min(step, d);
   const k = Math.min(1, step / d);
   p.x += (target.x - p.x) * k;
   p.y += (target.y - p.y) * k;
@@ -112,12 +118,16 @@ function enemy(z, dt) {
     target = wall;
     best = 0;
   }
+  z.heading = Math.atan2(target.x - z.x, target.y - z.y);
+  z.walking = false;
   const ranged = z.type === 3;
   if (best > (ranged ? 126 : 8)) {
+    z.walking = true;
     advance(z, target, dt * infected[z.type][1] * (1 + Math.min(0.62, g.round * 0.018)));
     z.x += Math.cos(z.shift + z.age * 1.6) * dt * 6;
     z.y += Math.sin(z.shift + z.age * 1.6) * dt * 6;
   } else if (z.cd <= 0) {
+    z.strike = g.time;
     z.cd = ranged ? 2.45 : 1.04;
     const hit = infected[z.type][2] * (1 + 0.036 * g.round);
     if (z.type === 5 || z.type === 7) {
@@ -132,14 +142,50 @@ function enemy(z, dt) {
   }
 }
 const attacks = {
-  "-1": [12, 0.59, 0, "shot"],
+  "-1": [12, 0.59, 0, "guard"],
   1: [19, 0.29, 1, "shot"],
   5: [34, 1.19, 0, "zap"],
   6: [20, 0.65, 0, "flame"],
-  7: [105, 2.7, 4, "blast"],
+  7: [105, 2.7, 4, "mortar"],
   8: [175, 0, 0, "blast"],
-  10: [31, 0.46, 0, "rifle"],
+  10: [19.5, 1.16, 0, "rifle"],
 };
+// World-space offsets are shared by rendering, picking and shot origins.
+const formation = [
+  [-23, -22],
+  [13, -24],
+  [-11, 18],
+  [25, 19],
+];
+function soldier(u, i) {
+  const [dx, dy] = formation[i];
+  return { x: u.x + dx, y: u.y + dy, member: i };
+}
+const flightTime = 0.52;
+const volleyGaps = [0.17, 0.145, 0.195];
+function fireMember(u, near, power, delay) {
+  const i = u.member || 0,
+    pos = soldier(u, i);
+  const target = near || u.lastTarget;
+  const angle = Math.atan2(target.x - pos.x, target.y - pos.y);
+  u.lastTarget = { x: target.x, y: target.y };
+  u.shots ??= [];
+  u.shots[i] = { at: g.time, angle };
+  u.fired = g.time;
+  u.member = (i + 1) % formation.length;
+  // Preserve any fraction of the interval left over from the previous tick.
+  const gap = volleyGaps[i] ?? delay - volleyGaps.reduce((sum, n) => sum + n, 0);
+  u.cd = gap / (has(3) ? 1.25 : 1) + Math.max(-0.04, u.cd);
+  cue("rifle", pos);
+  effect(
+    "tracer",
+    { x: pos.x + Math.sin(angle) * 20, y: pos.y + Math.cos(angle) * 20 },
+    target,
+    "#ffe4a0",
+    0.128
+  );
+  if (near) hurt(near, power);
+}
 function act(u, dt) {
   if (u.hp <= 0 || !u.active) return;
   const t = u.type;
@@ -182,17 +228,27 @@ function act(u, dt) {
         near = s;
         closest = dist(u, s);
       }
-  if (!near) return;
   const power = base * (1 + 0.58 * (u.level - 1));
+  if (t === TEAM && (near || (u.member && u.lastTarget))) {
+    fireMember(u, near, power, delay);
+    return;
+  }
+  if (!near) {
+    u.cd = 0;
+    return;
+  }
+  u.aim = Math.atan2(near.x - u.x, near.y - u.y);
+  u.fired = g.time;
   u.cd = delay / (has(3) ? 1.25 : 1);
   g.ammo -= ammo;
   cue(sfx, u);
-  if (t === 8 || t === 7) {
-    const center = t === 8 ? u : near;
-    if (t === 8) u.hp = 0;
-    else effect("beam", u, near, "#ffc971");
-    for (const z of g.zombies) if (dist(z, center) < (t === 8 ? r : 102)) hurt(z, power);
-    effect("burst", center, null, "#ffb643", 0.6);
+  if (t === 7) {
+    const target = { x: near.x, y: near.y };
+    (g.shells ??= []).push({ target, power, remaining: flightTime, from: { x: u.x, y: u.y } });
+  } else if (t === 8) {
+    u.hp = 0;
+    for (const z of g.zombies) if (dist(z, u) < r) hurt(z, power);
+    effect("burst", u, null, "#ffb643", 0.6);
   } else if (t === 5) {
     let count = 0,
       last = u;
@@ -205,14 +261,14 @@ function act(u, dt) {
       if (++count >= 4) break;
     }
   } else if (t === 6) {
-    effect("beam", u, near, "#ff8531", 0.43);
+    effect("flame", u, near, "#ff8531", 0.43);
     for (const z of g.zombies)
       if (dist(z, near) < 76) {
         z.burn = 3;
         hurt(z, power);
       }
   } else {
-    effect("beam", u, near, "#ffdb85", 0.13);
+    effect("tracer", u, near, "#ffdb85", 0.13);
     hurt(near, power);
   }
 }
@@ -264,6 +320,16 @@ function tick(dt) {
     } else s.control = 0;
   }
   for (const z of g.zombies) enemy(z, dt);
+  if (g.shells?.length) {
+    for (const shell of g.shells) {
+      shell.remaining -= dt;
+      if (shell.remaining > 0) continue;
+      cue("blast", shell.target);
+      for (const z of g.zombies) if (dist(z, shell.target) < 102) hurt(z, shell.power);
+      effect("burst", shell.target, null, "#ffb643", 0.6);
+    }
+    g.shells = g.shells.filter((s) => s.remaining > 0);
+  }
   for (const u of g.units) act(u, dt);
   g.zombies = g.zombies.filter((z) => z.hp > 0);
   if (hq().hp <= 0) {

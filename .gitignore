@@ -1,3 +1,11 @@
 __pycache__/
 *.pyc
 Host-Zero.html
+Host-Zero-*.html
+# Licensed audio is packaged locally only.
+/host-audio.js
+*.mp3
+*.wav
+*.flac
+*.ogg
+*.zip

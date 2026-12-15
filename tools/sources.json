@@ -1,0 +1,202 @@
+{
+  "alarm": {
+    "id": "07870fdf-3505-4bc0-8d85-b2f98dd99dd4",
+    "filename": "ES_Alarms, Siren, Air Raid Siren, Designed, Singular Sequence - Epidemic Sound.mp3"
+  },
+  "blast1": {
+    "id": "eb238a94-20fd-47da-93ce-8326e07411bc",
+    "filename": "ES_Explosions, Designed, Moderate Size, Nearby Glass Debris, Distant Boom - Epidemic Sound.mp3"
+  },
+  "blast2": {
+    "id": "044011e4-599b-4f32-b8d5-aaa7ce6e2db0",
+    "filename": "ES_Explosions, Designed, Moderate Size, Glass & Stone Debris, Close - Epidemic Sound.mp3"
+  },
+  "boots": {
+    "id": "c9dd6ca6-521b-40a8-96c7-ff511224c096",
+    "filename": "ES_Footsteps, Human, Boots, Gravel, Sprint, Close - Epidemic Sound.mp3"
+  },
+  "breach": {
+    "id": "8191d618-680c-4c72-9421-28ab8f2d9242",
+    "filename": "ES_Alarms, Misc, Alarm, Sharp, Cheap - Epidemic Sound.mp3"
+  },
+  "build": {
+    "id": "3349d5a4-9196-4b2c-bfa1-9a7f907366c3",
+    "filename": "ES_Toolbox, Large, Wooden, Full Of Tools, Drop Down 03 - Epidemic Sound.mp3"
+  },
+  "burst1": {
+    "id": "a2eb4374-e82e-4383-9d14-af8ddc53aba4",
+    "filename": "ES_Machine Gun, Burst 10 - Epidemic Sound.mp3"
+  },
+  "burst2": {
+    "id": "241f2e04-b924-4aed-88ba-c43939fa4dbc",
+    "filename": "ES_Machine Gun, Burst 02 - Epidemic Sound.mp3"
+  },
+  "capture": {
+    "id": "57741f3f-2c7e-4d32-a160-8249790bde34",
+    "filename": "ES_Bells, Misc, Small Bell, Hit, Metal Bing, Nice Ring - Epidemic Sound.mp3"
+  },
+  "chaos": {
+    "id": "ceb90f93-0b0e-4f48-a52a-e92fcb1e93d1",
+    "filename": "ES_Elegance in Chaos - Hampus Naeselius.mp3",
+    "artist": "Hampus Naeselius",
+    "title": "Elegance in Chaos"
+  },
+  "circles": {
+    "id": "84e29884-8fad-431f-b316-a6cac2feecb0",
+    "filename": "ES_In Circles - Blue Saga.mp3",
+    "artist": "Blue Saga",
+    "title": "In Circles"
+  },
+  "clank": {
+    "id": "fbcfc23f-39bf-473b-93a2-b78d38c5639c",
+    "filename": "ES_Metal, Impact, Metal Rod, Hit Metal Door 01 - Epidemic Sound.mp3"
+  },
+  "click": {
+    "id": "a45c1f36-ad75-4770-96db-aacccd708f24",
+    "filename": "ES_Mechanical, Click, Button, Small, Plastic 04 - Epidemic Sound.mp3"
+  },
+  "collapse": {
+    "id": "42d1ddce-568e-4fca-83fe-d9953039ace0",
+    "filename": "ES_Destruction, Crash & Debris, Stones Falling On Concrete Exteriorerior Perspective, Debris, Rubble 03 - Epidemic Sound.mp3"
+  },
+  "crate": {
+    "id": "eafdcf91-9b96-40df-88d0-57d8d59593eb",
+    "filename": "ES_Objects, Container, Metal Case, Tin, Small, Unlock, Ping - Epidemic Sound.mp3"
+  },
+  "deadlock": {
+    "id": "db0a04d3-c17d-4601-8e8a-454ef7698454",
+    "filename": "ES_Deadlock - Lennon Hutton.mp3",
+    "artist": "Lennon Hutton",
+    "title": "Deadlock"
+  },
+  "fire": {
+    "id": "7c4ae63a-5be3-4b2b-b2fc-08bfd5e3da98",
+    "filename": "ES_Fire, Burning, Fire, Crackles - Epidemic Sound.mp3"
+  },
+  "flag": {
+    "id": "abbebdeb-4c88-494f-93cc-f8af838a84b6",
+    "filename": "ES_Cloth, Flap, Flap, Blanket, Whoosh - Epidemic Sound.mp3"
+  },
+  "flame1": {
+    "id": "333716de-d244-4622-bac9-19e18d4243f8",
+    "filename": "ES_Fire, Whoosh, Flame, Fireball, Medium 03 - Epidemic Sound.mp3"
+  },
+  "flame2": {
+    "id": "835ae8c1-5bbc-4ade-b0a1-a708358924aa",
+    "filename": "ES_Fire, Whoosh, Flame, Fireball, Medium 02 - Epidemic Sound.mp3"
+  },
+  "groan1": {
+    "id": "26db89ff-af3f-46d0-9040-689ff583091e",
+    "filename": "ES_Zombie, Male, Groan 07 - Epidemic Sound.mp3"
+  },
+  "groan2": {
+    "id": "051f84a1-e3ef-4707-be96-ff31a71ab333",
+    "filename": "ES_Zombie, Male, Groan 10 - Epidemic Sound.mp3"
+  },
+  "groan3": {
+    "id": "2ab2bbfa-c7dd-43c5-a3fd-e1e93c575392",
+    "filename": "ES_Zombie, Male, Groan 16 - Epidemic Sound.mp3"
+  },
+  "growl": {
+    "id": "e7161d64-7d8a-44bf-9a0a-1d03c2baabd6",
+    "filename": "ES_Creatures, Humanoid, Zombie, Growling - Epidemic Sound.mp3"
+  },
+  "heavy": {
+    "id": "8bb83b14-4432-4c16-9d89-f981cb92dd45",
+    "filename": "ES_Metal, Impact, Large Thud, Drum Barrel - Epidemic Sound.mp3"
+  },
+  "hit": {
+    "id": "ae96ec84-ddd4-448a-880b-d168114e0afa",
+    "filename": "ES_Fight, Impact, Punch Flesh - Epidemic Sound.mp3"
+  },
+  "hit2": {
+    "id": "3a8ecd33-6ab2-4baa-bad2-601b95b629bd",
+    "filename": "ES_Fight, Impact, Body, Slight Squench, Bone Breaks - Epidemic Sound.mp3"
+  },
+  "horde": {
+    "id": "94c047f6-4617-4773-a216-722e70bc5dd4",
+    "filename": "ES_Creatures, Humanoid, Zombie, Group, Rasp, Horror, Ghosts - Epidemic Sound.mp3"
+  },
+  "howl": {
+    "id": "35e0563e-b343-40f3-920e-ab2731d0fda4",
+    "filename": "ES_Zombie, Male, Groan 03 - Epidemic Sound.mp3"
+  },
+  "lock": {
+    "id": "bbffa6a8-1fb3-4484-bf6b-1575256c059a",
+    "filename": "ES_Objects, Container, Metal Case, Tin, Small, Lock, Click - Epidemic Sound.mp3"
+  },
+  "lost": {
+    "id": "47d83a22-8d8e-46a3-ba58-57a672705070",
+    "filename": "ES_Designed, Boom, Impact, Dark, Cinematic, Heavy Hit, Rumble - Epidemic Sound.mp3"
+  },
+  "radio1": {
+    "id": "6b54127d-1013-4dd7-868c-dda90dcd3040",
+    "filename": "ES_Voices, Futzed, Walkie Talkie, Police Radio, Male, Walla, UK, Roger That - Epidemic Sound.mp3"
+  },
+  "radio2": {
+    "id": "371fb9ee-c077-46a2-80e4-41f52b5980a0",
+    "filename": "ES_Voices, Futzed, Walkie Talkie, Police Radio, Male, Walla, UK, Copy - Epidemic Sound.mp3"
+  },
+  "radio3": {
+    "id": "e8dc5ecb-adb5-49da-a53e-f0f3a70fcc93",
+    "filename": "ES_Voices, Futzed, Walkie Talkie, Police Radio, Male, Walla, UK, Over - Epidemic Sound.mp3"
+  },
+  "repair": {
+    "id": "eef1654c-fdc2-483a-a4fa-c698ff6f5ee0",
+    "filename": "ES_Tools, Hand, Wrench, Adjustable, Six Inch, Adjuster Turn x3 - Epidemic Sound.mp3"
+  },
+  "roar": {
+    "id": "e1080320-7620-4627-83b6-6868702e64d3",
+    "filename": "ES_Creatures, Monster, Vocal, Scream, Screech, Roar - Epidemic Sound.mp3"
+  },
+  "sell": {
+    "id": "879743b9-04bd-440f-8966-cacd76d8128d",
+    "filename": "ES_Destruction, Crash & Debris, Trash, Tiles, Metal, Debris - Epidemic Sound.mp3"
+  },
+  "shot1": {
+    "id": "8fddbc53-0684-4151-99b5-d32417da8090",
+    "filename": "ES_Guns, Rifle, Shot, Rifle Range - Epidemic Sound.mp3"
+  },
+  "shot2": {
+    "id": "33ded3c8-5da7-4347-9218-ed53e386b91b",
+    "filename": "ES_Rifle, Large Shot 02 - Epidemic Sound.mp3"
+  },
+  "shriek": {
+    "id": "b8aa59bf-552f-4299-b8f1-c5247629cd24",
+    "filename": "ES_Creatures, Monster, Demon Screech, Horror 01 - Epidemic Sound.mp3"
+  },
+  "snarl": {
+    "id": "4b40dfe3-f9cf-4147-a3b5-6f696a74285c",
+    "filename": "ES_Zombie, Male, Groan 08 - Epidemic Sound.mp3"
+  },
+  "spiral": {
+    "id": "0bf07193-878a-44ec-ae44-6ffbb9ff40e8",
+    "filename": "ES_Spiral - Luba Hilman.mp3",
+    "artist": "Luba Hilman",
+    "title": "Spiral"
+  },
+  "tick": {
+    "id": "538586fa-29cc-4545-84c3-cd7ad20f1a3b",
+    "filename": "ES_Pocket Watch, Click, Open - Epidemic Sound.mp3"
+  },
+  "toggle": {
+    "id": "d4238d40-1a5c-4d5f-a5d9-06a96a045197",
+    "filename": "ES_Mechanical, Click, Button, Small, Plastic, Metal Spring 02 - Epidemic Sound.mp3"
+  },
+  "tool": {
+    "id": "2d028966-3880-40c5-a9aa-cfc0b3f240df",
+    "filename": "ES_Toolbox, Metal Hand Tool, Small, Drop Into Box 05 - Epidemic Sound.mp3"
+  },
+  "wind": {
+    "id": "2eb5cbb4-3081-436b-87fd-394a919a7258",
+    "filename": "ES_Wind, Vegetation, Wind In Trees, Dry, Grass, Leaves, Bushes - Epidemic Sound.mp3"
+  },
+  "wrench": {
+    "id": "a26f4569-cc41-4eb4-a433-b17718b8aae2",
+    "filename": "ES_Mechanical, Ratchet, Crank, Fastening, Metal, Single, Small 01 - Epidemic Sound.mp3"
+  },
+  "zap": {
+    "id": "1b716b60-336b-45fc-8e7e-2d744dc080f5",
+    "filename": "ES_Magic, Elemental, Electricity, Zap, Spark, Power 01 - Epidemic Sound.mp3"
+  }
+}

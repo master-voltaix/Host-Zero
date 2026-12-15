@@ -228,7 +228,10 @@ function tick(dt) {
     g.science++;
     g.scrap += 65;
     g.ammo += 75;
-    if (g.round % 5 === 0) approach(7);
+    if (g.round % 5 === 0) {
+      approach(7);
+      cue("titan", g.zombies.at(-1));
+    }
     cue("round");
     notify("Runde " + g.round + " · +1 Expansion, +65 Schrott, +75 Munition");
   }
@@ -241,7 +244,7 @@ function tick(dt) {
   if (Math.floor(old) !== Math.floor(g.time)) {
     rate = supplyRate();
     g.scrap += rate;
-    if (Math.floor(g.time) % 11 === 0) cue("growl", g.zombies[0]);
+    if (g.zombies.length && Math.floor(g.time) % 11 === 0) cue("growl", g.zombies[0]);
   }
   for (const s of g.sites) {
     if (s.nest || s.taken) continue;

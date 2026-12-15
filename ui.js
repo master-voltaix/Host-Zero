@@ -323,25 +323,28 @@ function learn(i) {
   research();
 }
 function options() {
+  const rows = Object.entries({
+    master: "Gesamt",
+    music: "Musik",
+    effects: "Effekte",
+    ambient: "Atmosphäre",
+    radio: "Funk",
+  }).map(([key, title]) => {
+    const percent = Math.round(mix[key] * 100);
+    return `<label class="channel"><span>${title}</span><input aria-label="${title}" type="range" min="0" max="100" value="${percent}" oninput="volume('${key}',this.value/100)"><output id="level-${key}">${percent} %</output></label>`;
+  });
   modal(
     "Ton & Musik",
-    "<p>Musik und Effekte werden live im Browser erzeugt.</p>" +
-      Object.keys(mix)
-        .map(
-          (key, i) =>
-            "<label>" +
-            ["Gesamt", "Musik", "Effekte", "Atmosphäre"][i] +
-            '<input type="range" min="0" max="100" value="' +
-            Math.round(mix[key] * 100) +
-            '" oninput="volume(\'' +
-            key +
-            "',this.value/100)\"></label>"
-        )
-        .join("") +
-      "<button onclick=\"volume('master',mix.master?0:.7);options()\">" +
-      (mix.master ? "Stummschalten" : "Ton einschalten") +
-      "</button>"
+    `<div class="record">
+ <div><small>EPIDEMIC SOUND</small><span id="now-playing"></span></div>
+ <button aria-label="Nächster Titel" title="Nächster Titel" onclick="nextSong()">${icon("start")}</button></div>
+ ${rows.join("")}
+ <div class="row sound-actions">
+ <button id="mix-toggle" onclick="volume('master',mix.master?0:lastMaster);options()">${icon(mix.master ? "volume" : "mute")}${mix.master ? "Stumm" : "Ton an"}</button>
+ <button onclick="cue('squad')">Funk testen</button>
+ <button onclick="cue('growl')">Zombie testen</button></div>`
   );
+  $("now-playing").textContent = nowPlaying();
 }
 function pause() {
   if (dialog) {

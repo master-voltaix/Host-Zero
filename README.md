@@ -8,9 +8,22 @@ Eine Stadt mit 25 Sektoren, ein Hauptquartier und ein endloser Ansturm. Auf der 
 
 Entpacke das ZIP-Archiv und öffne unter Windows **Start.cmd**. Mit Python 3 öffnet sich die lokale Adresse [http://127.0.0.1:8765/](http://127.0.0.1:8765/) im Browser. Der Server lauscht ausschließlich auf diesem Computer. Lass das Fenster während des Spielens geöffnet. Strg+C beendet den Server. Unter macOS oder Linux startet `python3 start.py` denselben Server.
 
-Ohne Python kannst du **index.html** direkt im entpackten Ordner öffnen. Die separat erhältliche Einzeldatei **Host-Zero.html** enthält auch alle Grafiken und Schriften. Diese Version läuft ohne Server. Es gibt keine externen Bibliotheken oder Medienabrufe.
+Ohne Python kannst du **index.html** direkt im entpackten Ordner öffnen. Die separat erhältliche Einzeldatei **Host-Zero-Sound.html** enthält Grafiken, Schriften und das lokale Soundpaket. Diese Version läuft ohne Server. Es gibt keine externen Bibliotheken oder Medienabrufe.
 
-Die Steuerung ist auf den PC mit Maus und Tastatur ausgelegt. Der erste Klick oder Tastendruck aktiviert den Ton. Das Lautsprechersymbol öffnet getrennte Regler für Musik, Effekte und Atmosphäre.
+Die Steuerung ist auf den PC mit Maus und Tastatur ausgelegt. Der erste Klick oder Tastendruck aktiviert den Ton. Über das Lautsprechersymbol kannst du Titel wechseln und die Lautstärke für Musik, Effekte, Atmosphäre und englischen Truppfunk getrennt einstellen. Die Einstellungen bleiben im Browser gespeichert.
+
+## Musik und Geräusche
+
+Das private Soundpaket enthält 44 Geräuschaufnahmen und vier Musiktitel von Epidemic Sound. In der Bauphase laufen „Spiral“ von Luba Hilman und „In Circles“ von Blue Saga. Beim Ansturm wechseln sich „Deadlock“ von Lennon Hutton und „Elegance in Chaos“ von Hampus Naeselius ab. Wind, Feuer, Schritte und die Horde bilden die Umgebung. Die Kameraposition beeinflusst Richtung und Lautstärke der Geräusche.
+
+Das öffentliche Repository enthält nur den Player und die [Liste der Aufnahmen](tools/sources.json). Ohne das lokale Paket bleibt das Spiel stumm. Im privaten ZIP liegt die Datei `host-audio.js` bereits neben `index.html`. Um das Paket aus eigenen lizenzierten MP3-Downloads neu zu erstellen, installiere FFmpeg und führe im Projektordner folgende Befehle aus.
+
+```sh
+python3 tools/pack_audio.py /pfad/zu/den/aufnahmen
+python3 tools/portable.py Host-Zero-Sound.html
+```
+
+Prüfe vor der Weitergabe oder Veröffentlichung die [Lizenz für Spiele](https://www.epidemicsound.com/game-development/). Die Rechte an den Aufnahmen verbleiben bei den jeweiligen Rechteinhabern.
 
 ## Dein erster Einsatz
 
@@ -39,9 +52,10 @@ Die Steuerung ist auf den PC mit Maus und Tastatur ausgelegt. Der erste Klick od
 
 Der aktuelle Einsatz wird bei Bauaktionen und alle fünf Simulationssekunden im lokalen Browserspeicher gesichert. Andere Browser, Adressen und lokale Dateien können eigene Speicherbereiche haben. Die alte Bezirkskampagne bleibt unter ihrem bisherigen Schlüssel gespeichert und ist mit der neuen Welt nicht kompatibel.
 
-Die Stadt wird aus vorgerenderten Blender-Modellen und prozeduralen Texturen aufgebaut. Ruinen, Fahrzeuge und Vegetation dienen der Orientierung. Einheiten bewegen sich frei über diese Kulisse. Spielerbauten beeinflussen die Kämpfe. Die angezeigte Fläche ist eine Näherung in einem Raster von 20 m. Der Soundtrack und 27 Effekte entstehen mit Web Audio.
+Die Stadt wird aus vorgerenderten Blender-Modellen und prozeduralen Texturen aufgebaut. Ruinen, Fahrzeuge und Vegetation dienen der Orientierung. Einheiten bewegen sich frei über diese Kulisse. Spielerbauten beeinflussen die Kämpfe. Die angezeigte Fläche ist eine Näherung in einem Raster von 20 m.
 
 - `node tests/campaign.cjs` prüft unter anderem Baugrenzen, Stromversorgung, Eroberung, Speichern und Eskalation über Runde zehn hinaus.
+- `python3 tests/audio.py` prüft das lokale Soundpaket mit Playwright und Chromium. Für den Test der Einzeldatei gib ihren Pfad als Argument an.
 - `python3 tools/portable.py` erstellt die Einzeldatei Host-Zero.html.
 - `blender -b -t 4 -P tools/models.py` und `blender -b -t 4 -P tools/scenery.py` rendern die enthaltenen Sprites neu. Erstellt mit Blender 4.3.
 - Die Schriften Barlow und Barlow Condensed stehen unter der [SIL Open Font License](fonts/OFL.txt).

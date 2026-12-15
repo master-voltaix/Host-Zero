@@ -1,255 +1,377 @@
 "use strict";
-// Original adaptive score and synthesized foley. No external audio requests.
-const mix = { master: 0.68, music: 0.48, effects: 0.76, ambient: 0.39 };
+
+// Only recordings are played. The private pack is kept outside Git.
+const mix = { master: 0.78, music: 0.5, effects: 0.76, ambient: 0.53, radio: 0.74 };
 try {
-  Object.assign(mix, JSON.parse(localStorage.getItem("hz:mix") || "{}"));
+  const values = JSON.parse(localStorage.getItem("hz:mix") || "{}");
+  for (const key of Object.keys(mix)) if (Number.isFinite(values[key])) mix[key] = clamp(values[key], 0, 1);
 } catch {}
-let ctx,
-  noise,
-  beat = 0,
-  nextBeat = 0;
 const bus = {},
-  lastSound = {};
-function volume(channel, value) {
-  mix[channel] = value;
-  if (ctx) bus[channel].gain.setTargetAtTime(value, ctx.currentTime, 0.025);
+  buffers = new Map(),
+  songs = new Map(),
+  loops = new Map();
+const pendingCues = new Map();
+const voices = new Set(),
+  lastCue = new Map(),
+  previous = new Map();
+let ctx,
+  currentMusic,
+  audioError = "",
+  lastPhase = "",
+  lastRound = 0,
+  duckUntil = 0,
+  audioReady = false;
+let lastMaster = mix.master || 0.78;
+function volume(key, value) {
+  mix[key] = clamp(value, 0, 1);
+  if (key === "master" && value > 0) lastMaster = value;
+  if (ctx) bus[key].gain.setTargetAtTime(mix[key], ctx.currentTime, 0.018);
   try {
     localStorage.setItem("hz:mix", JSON.stringify(mix));
   } catch {}
   $("audio").innerHTML = icon(mix.master ? "volume" : "mute");
+  const mute = $("mix-toggle");
+  if (mute) mute.innerHTML = icon(mix.master ? "volume" : "mute") + (mix.master ? "Stumm" : "Ton an");
+  const indicator = $("level-" + key);
+  if (indicator) indicator.textContent = Math.round(mix[key] * 100) + " %";
+}
+function bytes(base64) {
+  if (Uint8Array.fromBase64) return Uint8Array.fromBase64(base64);
+  const decoded = atob(base64),
+    data = new Uint8Array(decoded.length);
+  for (let i = 0; i < decoded.length; i++) data[i] = decoded.charCodeAt(i);
+  return data;
+}
+function fade(node, value, duration) {
+  const now = ctx.currentTime,
+    p = node.gain;
+  const start = p.value;
+  p.cancelScheduledValues(now);
+  p.setValueAtTime(start, now);
+  p.linearRampToValueAtTime(value, now + duration);
+}
+function reportAudioError(message) {
+  audioError = message;
+  const label = document.getElementById("now-playing");
+  if (label) label.textContent = message;
+}
+function nowPlaying() {
+  if (audioError) return audioError;
+  if (!currentMusic) return g.phase === "over" ? "Einsatz beendet" : "Aufnahmen werden geladen …";
+  const info = songs.get(currentMusic.key);
+  return info.title + " · " + info.artist;
+}
+// Stream only the active score and its crossfade partner to avoid decoding
+// hundreds of megabytes of stereo PCM in memory on a long run.
+const soundtrack = { plan: ["spiral", "circles"], live: ["deadlock", "chaos"] };
+function endMusic(song, seconds) {
+  if (!song) return;
+  fade(song.gain, 0, seconds);
+  const release = () => {
+    song.player.pause();
+    song.player.removeAttribute("src");
+    song.player.load();
+    song.gain.disconnect();
+    song.source.disconnect();
+  };
+  song.player.onended = null;
+  setTimeout(release, seconds * 1000 + 120);
+}
+function playMusic(key, seconds = 3) {
+  if (!songs.has(key) || currentMusic?.key === key) return;
+  const player = new Audio(songs.get(key).url);
+  const source = ctx.createMediaElementSource(player),
+    gain = ctx.createGain();
+  gain.gain.value = 0;
+  source.connect(gain);
+  gain.connect(bus.score);
+  const song = { player, source, gain, key };
+  const before = currentMusic;
+  currentMusic = song;
+  player.onended = () => {
+    if (song === currentMusic) nextSong();
+  };
+  player
+    .play()
+    .then(() => {
+      if (song === currentMusic) {
+        fade(gain, key === "chaos" ? 0.77 : 0.62, before ? seconds : 0.85);
+      }
+    })
+    .catch((e) => {
+      if (song === currentMusic) {
+        reportAudioError("Wiedergabe blockiert · Ton erneut aktivieren");
+        currentMusic = null;
+        endMusic(song, 0.05);
+        console.warn(e.name);
+      }
+    });
+  endMusic(before, seconds);
+}
+function nextSong() {
+  const tracks = soundtrack[g.phase];
+  if (!tracks || !currentMusic) return;
+  playMusic(tracks[(tracks.indexOf(currentMusic.key) + 1) % tracks.length]);
+}
+function updateMusic() {
+  const now = ctx.currentTime;
+  if (g.phase !== lastPhase) {
+    lastPhase = g.phase;
+    if (g.phase === "over") {
+      endMusic(currentMusic, 1.3);
+      currentMusic = null;
+    } else playMusic(g.phase === "live" && g.round % 5 === 0 ? "chaos" : soundtrack[g.phase][0], 2.65);
+  } else if (g.phase === "live" && g.round !== lastRound && g.round % 5 === 0) playMusic("chaos", 3);
+  else if (currentMusic) {
+    const el = currentMusic.player;
+    // Both planning pieces end in long, very quiet tails.
+    const tail = g.phase === "plan" ? 15 : 5.4;
+    if (el.duration - el.currentTime < tail) nextSong();
+  }
+  lastRound = g.round;
+  const soft = dialog && dialog !== "Ton & Musik";
+  bus.score.gain.setTargetAtTime(
+    soft ? 0.27 : now < duckUntil ? 0.44 : 1,
+    now,
+    now < duckUntil ? 0.07 : 0.44
+  );
+  const label = $("now-playing");
+  if (label && label.textContent !== nowPlaying()) label.textContent = nowPlaying();
+}
+const beds = { wind: 1, fire: 1, horde: 1, boots: 1 };
+// Normalize each recording by its peak and trim only the lead-in to one-shots.
+// For repeating environments blend the beginning over the tail at the seam.
+function prepareSample(name, buffer) {
+  const channels = Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i));
+  let peak = 0;
+  for (const a of channels) for (let i = 0; i < a.length; i++) peak = Math.max(peak, Math.abs(a[i]));
+  if (!peak) throw Error("Silent sample: " + name);
+  const offset = channels.reduce(
+    (n, a) =>
+      Math.min(
+        n,
+        a.findIndex((x) => Math.abs(x) > peak * 0.035)
+      ),
+    buffer.length
+  );
+  if (beds[name]) {
+    const n = Math.floor(buffer.sampleRate * (name === "boots" ? 0.12 : 0.7));
+    for (const a of channels)
+      for (let i = 0; i < n; i++) {
+        const j = buffer.length - n + i;
+        a[j] = a[j] * (1 - i / n) + (a[i] * i) / n;
+      }
+    const src = ctx.createBufferSource(),
+      gain = ctx.createGain(),
+      pan = ctx.createStereoPanner();
+    src.buffer = buffer;
+    src.loop = true;
+    src.loopStart = n / buffer.sampleRate;
+    gain.gain.value = 0;
+    src.connect(pan);
+    pan.connect(gain);
+    gain.connect(bus.ambient);
+    src.start(0, src.loopStart);
+    loops.set(name, { gain, pan, peak, src });
+  } else buffers.set(name, { buffer, peak, offset: Math.max(0, offset / buffer.sampleRate - 0.015) });
+}
+function proximity(p) {
+  const dx = (sx(p) - W / 2) / W,
+    dy = (sy(p) - H / 2) / H;
+  return { pan: clamp(dx * 1.65, -0.94, 0.94), weight: 1 / (1 + 5 * (dx * dx + dy * dy)) };
+}
+function closest(items, accept) {
+  let best = { weight: 0, pan: 0 };
+  for (const p of items)
+    if (accept(p)) {
+      const s = proximity(p);
+      if (s.weight > best.weight) best = s;
+    }
+  return best;
+}
+function scene() {
+  if (!ctx || ctx.state !== "running" || !audioReady) return;
+  updateMusic();
+  const live = g.phase === "live" && !dialog;
+  const fire = closest(flames, () => true),
+    feet = closest(g.units, (u) => u.type === TEAM && u.target);
+  const threat = closest(g.zombies, () => true);
+  const zoom = clamp(cam.k / homeZoom, 0.12, 1);
+  const levels = {
+    wind: [0.26, 0],
+    fire: [0.67 * fire.weight * zoom, fire.pan],
+    horde: [live ? 0.29 * threat.weight * Math.min(1, g.zombies.length / 10) : 0, threat.pan],
+    boots: [live ? 0.58 * feet.weight * zoom : 0, feet.pan],
+  };
+  for (const [name, loop] of loops) {
+    const [level, pan] = levels[name];
+    loop.gain.gain.setTargetAtTime(level / loop.peak, ctx.currentTime, name === "boots" ? 0.085 : 0.48);
+    loop.pan.pan.setTargetAtTime(pan, ctx.currentTime, 0.15);
+  }
+}
+async function loadBank() {
+  if (!window.hostAudio) {
+    await new Promise((ok, fail) => {
+      const script = document.createElement("script");
+      script.src = "host-audio.js";
+      script.onload = ok;
+      script.onerror = fail;
+      document.head.appendChild(script);
+    });
+  }
+  return window.hostAudio;
+}
+const localPack = loadBank().catch(() => {
+  reportAudioError("Lokales Soundpaket fehlt. Hinweise stehen in der README.");
+  return null;
+});
+async function decodeRecordings() {
+  const bank = await localPack;
+  if (!bank) return;
+  delete window.hostAudio;
+  for (const [key, file] of Object.entries(bank))
+    if (file.artist) {
+      const url = URL.createObjectURL(new Blob([bytes(file.data)], { type: "audio/mpeg" }));
+      songs.set(key, { title: file.title, artist: file.artist, url });
+      delete file.data;
+    }
+  updateMusic();
+  const pending = Object.entries(bank)
+    .filter(([, a]) => !a.artist)
+    .sort(([a], [b]) => Number(!!beds[a]) - Number(!!beds[b]));
+  for (let i = 0; i < pending.length; i += 6) {
+    await Promise.all(
+      pending.slice(i, i + 6).map(async ([key, file]) => {
+        const decoded = await ctx.decodeAudioData(bytes(file.data).buffer);
+        delete file.data;
+        prepareSample(key, decoded);
+      })
+    );
+  }
+  audioReady = true;
+  for (const [key, pos] of pendingCues) cue(key, pos);
+  pendingCues.clear();
+  scene();
+  setInterval(scene, 160);
 }
 function enableSound() {
-  if (!window.AudioContext) return;
+  if (!window.AudioContext) {
+    reportAudioError("Dieser Browser unterstützt Web Audio nicht.");
+    return;
+  }
   if (ctx) {
     if (ctx.state === "suspended") ctx.resume();
+    if (!currentMusic && audioReady && g.phase !== "over") {
+      audioError = "";
+      lastPhase = "";
+      updateMusic();
+    }
     return;
   }
   ctx = new AudioContext();
   const limiter = ctx.createDynamicsCompressor();
-  limiter.threshold.value = -16;
-  limiter.ratio.value = 5;
+  limiter.threshold.value = -12;
+  limiter.ratio.value = 7;
+  limiter.attack.value = 0.004;
+  limiter.release.value = 0.19;
+  limiter.knee.value = 9;
   limiter.connect(ctx.destination);
-  for (const key of Object.keys(mix)) {
+  for (const key of [...Object.keys(mix), "score"]) {
     const v = (bus[key] = ctx.createGain());
-    v.gain.value = mix[key];
-    v.connect(key === "master" ? limiter : bus.master);
+    v.gain.value = mix[key] ?? 1;
+    v.connect(key === "master" ? limiter : key === "score" ? bus.music : bus.master);
   }
-  noise = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
-  const data = noise.getChannelData(0);
-  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-  nextBeat = ctx.currentTime + 0.05;
-  setInterval(score, 90);
-  score();
+  decodeRecordings().catch((err) => {
+    reportAudioError("Das Soundpaket konnte nicht geladen werden.");
+    console.warn(err);
+  });
 }
 window.addEventListener("pointerdown", enableSound, true);
 window.addEventListener("keydown", enableSound, true);
 document.addEventListener("visibilitychange", () => {
   if (ctx) document.hidden ? ctx.suspend() : ctx.resume();
 });
-function note(channel, wave, from, to, at, length, amp, attack = 0.005, pan = 0) {
-  const out = ctx.createGain(),
-    p = ctx.createStereoPanner();
-  p.pan.value = clamp(pan, -1, 1);
-  out.connect(p);
-  p.connect(bus[channel]);
-  let src, param;
-  if (wave === "noise") {
-    src = ctx.createBufferSource();
-    src.buffer = noise;
-    src.loop = true;
-    const filter = ctx.createBiquadFilter();
-    filter.type = "bandpass";
-    filter.Q.value = 1.27;
-    param = filter.frequency;
-    src.connect(filter);
-    filter.connect(out);
-  } else {
-    src = ctx.createOscillator();
-    src.type = wave;
-    param = src.frequency;
-    src.connect(out);
-  }
-  param.setValueAtTime(from, at);
-  param.exponentialRampToValueAtTime(to, at + length);
-  out.gain.setValueAtTime(0.0001, at);
-  out.gain.exponentialRampToValueAtTime(Math.max(0.0002, amp), at + attack);
-  out.gain.exponentialRampToValueAtTime(0.0001, at + length);
-  src.start(at);
-  src.stop(at + length + 0.01);
-}
-function score() {
-  const now = ctx.currentTime;
-  if (nextBeat < now - 0.2) nextBeat = now + 0.04;
-  while (nextBeat < now + 0.35) {
-    const live = g.phase === "live" && !dialog,
-      step = beat % 16,
-      bar = Math.floor(beat / 16) % 8;
-    const root = [36, 32, 39, 34, 36, 32, 29, 31][bar];
-    const hz = (n) => 440 * Math.pow(2, (n - 69) / 12);
-    const dur = live ? 0.192 : 0.237,
-      t = nextBeat;
-    if (step === 0) {
-      for (const [i, n] of [0, 7, 12, 15, 26].entries()) {
-        const f = hz(root + n);
-        note(
-          "music",
-          i < 2 ? "triangle" : "sine",
-          f,
-          f * 1.003,
-          t,
-          24 * dur,
-          0.111 - i * 0.014,
-          0.73,
-          i % 2 ? 0.37 : -0.37
-        );
-      }
-      note("ambient", "noise", 175, 421, t, 6.6, 0.24, 1.3, Math.sin(bar) * 0.65);
-      if (bar % 2 === 0) note("ambient", "noise", 800, 170, t, 7, 0.096, 2.1, -0.38);
-    }
-    if (step % 4 === 0 || (live && step % 2 === 0)) {
-      const f = hz(root + [12, 19, 24, 26, 19, 24, 15, 19][step / 2]);
-      note("music", "triangle", f, f * 0.999, t, dur * 4, 0.08, 0.019, Math.sin(beat) * 0.48);
-      note("music", "sine", f * 2, f * 2, t + dur * 1.5, dur * 5, 0.026, 0.015, 0.32);
-    }
-    if (live) {
-      if ([0, 6, 8, 11].includes(step)) {
-        note("music", "sine", 115, 37, t, 0.37, 0.31);
-        note("music", "noise", 350, 50, t, 0.24, 0.25);
-      }
-      if (step % 8 === 4) note("music", "noise", 1200, 242, t, 0.44, 0.17);
-      if (step % 2 === 0 || g.round > 3) note("music", "noise", 8700, 5130, t, 0.09, 0.062, 0.003, 0.55);
-    }
-    if (beat % 48 === 12) note("ambient", "sine", 182, 305, t, 5, 0.029, 0.84, -0.7);
-    nextBeat += dur;
-    beat++;
-  }
-}
+
+// Sample sets, peak gain, minimum gap in real seconds, and optional output bus.
 const sounds = {
-  hover: [[520, 610, 0.055, 0.04]],
-  select: [
-    [330, 580, 0.13, 0.1],
-    [890, 880, 0.1, 0.041, 0.045],
-  ],
-  order: [
-    [610, 649, 0.09, 0.13],
-    [807, 920, 0.16, 0.12, 0.08],
-  ],
-  squad: [
-    [1300, 520, 0.19, 0.16, 0, "noise"],
-    [420, 660, 0.19, 0.11, 0.08],
-  ],
-  error: [
-    [116, 83, 0.19, 0.12],
-    [115, 68, 0.22, 0.11, 0.16],
-  ],
-  build: [
-    [211, 56, 0.3, 0.22],
-    [2000, 310, 0.27, 0.39, 0.01, "noise"],
-    [1250, 800, 0.21, 0.08, 0.14],
-  ],
-  expand: [
-    [80, 45, 1, 0.28],
-    [247, 246, 0.56, 0.14, 0.08],
-    [370, 369, 0.75, 0.14, 0.19],
-    [494, 494, 1, 0.13, 0.3],
-  ],
-  repair: [
-    [2200, 270, 0.33, 0.23, 0, "noise"],
-    [780, 990, 0.26, 0.1, 0.15],
-  ],
-  upgrade: [
-    [293, 295, 0.35, 0.15],
-    [440, 442, 0.42, 0.13, 0.11],
-    [587, 590, 0.61, 0.11, 0.24],
-  ],
-  sell: [
-    [770, 319, 0.17, 0.1],
-    [450, 206, 0.13, 0.08, 0.1],
-  ],
-  alarm: [
-    [110, 219, 1.8, 0.22, 0, "sawtooth"],
-    [116, 221, 1.8, 0.12, 0.44, "triangle"],
-    [96, 33, 1.4, 0.26],
-  ],
-  round: [
-    [98, 58, 0.92, 0.3],
-    [196, 247, 0.7, 0.1, 0.2],
-    [294, 295, 0.55, 0.09, 0.5],
-  ],
-  shot: [
-    [157, 40, 0.1, 0.15],
-    [1800, 127, 0.135, 0.58, 0, "noise"],
-  ],
-  rifle: [
-    [2600, 245, 0.14, 0.63, 0, "noise"],
-    [102, 35, 0.18, 0.17],
-    [1875, 365, 0.1, 0.44, 0.08, "noise"],
-  ],
-  blast: [
-    [121, 28, 0.76, 0.44],
-    [980, 48, 1.06, 0.87, 0, "noise"],
-  ],
-  flame: [
-    [1800, 527, 0.64, 0.32, 0, "noise"],
-    [295, 155, 0.44, 0.29, 0.03, "noise"],
-  ],
-  zap: [
-    [1143, 58, 0.22, 0.095, 0, "sawtooth"],
-    [2700, 860, 0.35, 0.26, 0, "noise"],
-  ],
-  collapse: [
-    [145, 40, 0.61, 0.32],
-    [3100, 77, 1.22, 0.81, 0, "noise"],
-  ],
-  death: [
-    [430, 143, 0.26, 0.31, 0, "noise"],
-    [122, 58, 0.24, 0.09],
-  ],
-  hit: [
-    [630, 88, 0.19, 0.32, 0, "noise"],
-    [215, 90, 0.16, 0.086],
-  ],
-  breach: [
-    [320, 245, 0.5, 0.13],
-    [320, 245, 0.5, 0.13, 0.32],
-  ],
-  shriek: [
-    [735, 188, 1, 0.078, 0, "sawtooth"],
-    [1120, 340, 1.2, 0.25, 0, "noise"],
-  ],
-  growl: [
-    [96, 42, 1.4, 0.09, 0, "sawtooth"],
-    [301, 117, 1.4, 0.38, 0.03, "noise"],
-  ],
-  capture: [
-    [660, 660, 0.42, 0.12],
-    [882, 882, 0.6, 0.11, 0.14],
-  ],
-  supply: [
-    [1420, 460, 0.19, 0.34, 0, "noise"],
-    [335, 334, 0.14, 0.09, 0.1],
-    [452, 452, 0.27, 0.09, 0.2],
-  ],
-  liberate: [
-    [68, 31, 1, 0.32],
-    [196, 197, 0.45, 0.16, 0.22],
-    [294, 295, 0.66, 0.14, 0.34],
-    [392, 392, 0.88, 0.13, 0.5],
-  ],
-  lost: [
-    [196, 110, 1.2, 0.2],
-    [147, 73, 1.6, 0.18, 0.4],
-    [98, 49, 2.5, 0.23, 0.8],
-  ],
+  hover: [["tick"], 0.084, 0.13],
+  select: [["click", "toggle"], 0.32, 0.08],
+  order: [["radio1", "radio2"], 0.59, 1.4, "radio"],
+  squad: [["radio3", "radio2"], 0.48, 1.1, "radio"],
+  error: [["lock"], 0.35, 0.24],
+  build: [["build", "heavy"], 0.52, 0.15],
+  expand: [["flag"], 0.64, 0.6],
+  repair: [["repair", "wrench"], 0.64, 0.4],
+  upgrade: [["wrench"], 0.6, 0.38],
+  sell: [["sell"], 0.43, 0.31],
+  alarm: [["alarm"], 0.24, 10],
+  round: [["clank"], 0.48, 3],
+  shot: [["burst1", "burst2"], 0.22, 0.32],
+  rifle: [["shot1", "shot2"], 0.21, 0.38],
+  blast: [["blast1", "blast2"], 0.61, 0.39],
+  flame: [["flame1", "flame2"], 0.28, 0.63],
+  zap: [["zap"], 0.25, 0.39],
+  collapse: [["collapse"], 0.65, 0.42],
+  death: [["groan1", "groan2", "groan3"], 0.215, 0.73],
+  hit: [["hit", "hit2"], 0.22, 0.22],
+  breach: [["breach"], 0.24, 3],
+  shriek: [["shriek"], 0.3, 2.4],
+  titan: [["roar"], 0.46, 4],
+  growl: [["growl", "snarl", "howl"], 0.22, 5],
+  capture: [["capture"], 0.64, 0.7],
+  supply: [["crate"], 0.54, 0.4],
+  liberate: [["blast2"], 0.56, 0.65],
+  lost: [["lost"], 0.68, 4],
+  tool: [["tool"], 0.4, 0.15],
+  latch: [["lock"], 0.39, 0.14],
 };
-function cue(key, pos) {
-  if (!ctx || !mix.master || !mix.effects) return;
-  const t = ctx.currentTime;
-  if (t - (lastSound[key] ?? -10) < (key === "breach" ? 1.5 : key === "death" ? 0.24 : 0.074)) return;
-  lastSound[key] = t;
-  const pan = pos ? (sx(pos) / W - 0.5) * 1.6 : 0,
-    volume = 1 / (1 + Math.abs(pan) * 0.57);
-  const pitch = pos?.x != null ? 0.94 + Math.random() * 0.12 : 1;
-  for (const [from, to, len, v, delay = 0, wave = "triangle"] of sounds[key])
-    note("effects", wave, from * pitch, to * pitch, t + delay, len, v * volume, 0.004, pan);
+function cue(key, pos, delay = 0) {
+  if (!ctx || !sounds[key] || !mix.master || ctx.state === "suspended") return;
+  const [names, gain, gap, channel = "effects"] = sounds[key];
+  if (!mix[channel]) return;
+  if (!audioReady) {
+    // Keep the first actions during a slow load without queuing a backlog of combat.
+    if (["alarm", "build", "order", "squad", "select", "expand", "growl"].includes(key))
+      pendingCues.set(key, pos);
+    return;
+  }
+  const now = ctx.currentTime;
+  if (now - (lastCue.get(key) ?? -Infinity) < gap) return;
+  const radio = channel === "radio",
+    important = radio || ["lost", "alarm", "round", "breach", "titan", "capture", "liberate"].includes(key);
+  if (voices.size >= (important ? 24 : 16)) return;
+  const { pan, weight } = pos && !radio && terrainReady ? proximity(pos) : { pan: 0, weight: 1 };
+  if (!important && weight < 0.04) return;
+  const choices = names.filter((s) => s !== previous.get(key));
+  const name = choices[Math.floor(Math.random() * choices.length)] || names[0];
+  const sample = buffers.get(name);
+  if (!sample) return;
+  lastCue.set(key, now);
+  previous.set(key, name);
+  if (radio) {
+    for (const v of voices) if (v.radio) v.src.stop();
+  }
+  if (important) duckUntil = now + (key === "alarm" ? 3.6 : 1.28);
+  const src = ctx.createBufferSource(),
+    level = ctx.createGain(),
+    panner = ctx.createStereoPanner();
+  src.buffer = sample.buffer;
+  const distance = important ? 0.65 + 0.35 * weight : Math.sqrt(weight);
+  level.gain.value = (gain * distance) / sample.peak;
+  panner.pan.value = pan;
+  src.connect(panner);
+  panner.connect(level);
+  level.connect(bus[channel]);
+  const v = { src, radio };
+  voices.add(v);
+  src.onended = () => {
+    voices.delete(v);
+    src.disconnect();
+    level.disconnect();
+    panner.disconnect();
+  };
+  src.start(now + delay, sample.offset);
+  if (key === "build" || key === "upgrade") cue("tool", pos, 0.23);
+  if (key === "supply" || key === "expand") cue("latch", pos, 0.18);
+  if (key === "collapse") cue("blast", pos, 0.08);
 }

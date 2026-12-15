@@ -729,3 +729,47 @@ footer {
     bottom: calc(var(--dock) + 48px);
   }
 }
+.record {
+  display: flex;
+  background: #0b1216;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  border-left: 3px solid var(--gold);
+  padding: 11px 12px;
+  margin: 0 0 12px;
+}
+#modal .record small {
+  color: var(--gold);
+  font: 700 12px Cond;
+  letter-spacing: 1.55px;
+  margin: 0 0 3px;
+}
+#modal .record button {
+  padding: 7px;
+}
+#modal label.channel {
+  display: grid;
+  grid-template-columns: 100px 1fr 54px;
+  gap: 9px;
+}
+#modal .channel input {
+  width: 100%;
+  margin: 0;
+}
+.channel output {
+  text-align: right;
+  font: 700 17px Cond;
+  color: var(--gold);
+}
+.sound-actions {
+  flex-wrap: wrap;
+  border-top: 1px solid var(--stroke);
+  margin-top: 11px;
+  padding-top: 16px;
+}
+#modal .sound-actions button {
+  font-size: 14px;
+  flex: auto;
+  padding-inline: 8px;
+}
